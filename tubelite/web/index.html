@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TubeWork v0.4.0</title>
+  <style>
+    :root {
+      --bg-pure: #000000;
+      --bg-elevated: #0a0a0a;
+      --bg-surface: #111111;
+      --bg-hover: #171717;
+      --bg-active: #1c1c1c;
+      --text-primary: #ffffff;
+      --text-secondary: #a1a1a1;
+      --text-muted: #6b6b6b;
+      --accent-white: #ffffff;
+      --accent-dim: rgba(255, 255, 255, 0.08);
+      --accent-soft: rgba(255, 255, 255, 0.04);
+      --header-h: 56px;
+      --sidebar-w: 228px;
+      --sidebar-mini-w: 72px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-pill: 9999px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-pure);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    button, input { font-family: inherit; color: inherit; background: none; border: none; outline: none; }
+    button { cursor: pointer; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #000000; }
+    ::-webkit-scrollbar-thumb { background: #1f1f1f; border-radius: 9999px; }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+      background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; z-index: 40;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; min-width: 180px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: var(--radius-pill);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); transition: background 0.16s ease, color 0.16s ease;
+    }
+    .icon-btn:hover { background: var(--accent-dim); color: var(--text-primary); }
+    .icon-btn.active { color: var(--text-primary); background: var(--accent-dim); }
+    .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text-primary); user-select: none; }
+    .brand-mark {
+      width: 26px; height: 19px; background: var(--text-primary); border-radius: 5px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-mark svg { width: 10px; height: 10px; fill: #000000; margin-left: 1px; }
+    .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.03em; color: var(--text-primary); }
+
+    .topbar-center { flex: 1; max-width: 560px; margin: 0 20px; display: flex; align-items: center; }
+    .search-shell {
+      width: 100%; height: 38px; background: #0c0c0c; border-radius: var(--radius-pill);
+      display: flex; align-items: center; padding: 0 6px 0 16px;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .search-shell:focus-within { background: #141414; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14); }
+    .search-input { flex: 1; font-size: 14px; color: var(--text-primary); min-width: 0; }
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-clear { width: 28px; height: 28px; border-radius: var(--radius-pill); display: none; align-items: center; justify-content: center; color: var(--text-muted); }
+    .search-clear.visible { display: inline-flex; }
+    .search-clear:hover { color: var(--text-primary); background: var(--accent-soft); }
+    .search-submit { width: 34px; height: 30px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); transition: background 0.16s ease, color 0.16s ease; }
+    .search-submit:hover { background: var(--accent-dim); color: var(--text-primary); }
+
+    .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 120px; justify-content: flex-end; }
+    .badge-dot { position: relative; }
+    .badge-count {
+      position: absolute; top: 4px; right: 4px; min-width: 15px; height: 15px; padding: 0 4px;
+      border-radius: 9999px; background: var(--text-primary); color: #000000;
+      font-size: 10px; font-weight: 700; display: none; align-items: center; justify-content: center; line-height: 1;
+    }
+    .badge-count.visible { display: inline-flex; }
+
+    .app-shell { display: flex; padding-top: var(--header-h); min-height: 100vh; }
+    .sidebar {
+      position: fixed; top: var(--header-h); left: 0; bottom: 0; width: var(--sidebar-w);
+      background: var(--bg-pure); padding: 10px 10px 24px; overflow-y: auto; z-index: 30;
+      transition: width 0.2s ease, transform 0.22s ease;
+    }
+    body.sidebar-collapsed .sidebar { width: var(--sidebar-mini-w); padding: 10px 8px; }
+    .nav-group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+    .nav-section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 10px 12px 6px; }
+    body.sidebar-collapsed .nav-section-label, body.sidebar-collapsed .subs-group { display: none; }
+    .nav-item {
+      width: 100%; height: 38px; padding: 0 12px; border-radius: var(--radius-sm);
+      display: flex; align-items: center; gap: 14px; color: var(--text-secondary);
+      font-size: 13.5px; font-weight: 500; text-align: left; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-item:hover { background: var(--accent-soft); color: var(--text-primary); }
+    .nav-item.active { background: var(--bg-surface); color: var(--text-primary); font-weight: 600; }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+    body.sidebar-collapsed .nav-item { flex-direction: column; justify-content: center; gap: 4px; height: 56px; padding: 6px 4px; font-size: 10px; }
+    .nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub-avatar {
+      width: 20px; height: 20px; border-radius: 9999px; background: #171717; color: #d4d4d4;
+      font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .nav-item.active .sub-avatar { background: #ffffff; color: #000000; }
+
+    .main-area { flex: 1; margin-left: var(--sidebar-w); min-width: 0; transition: margin-left 0.2s ease; padding-bottom: 48px; }
+    body.sidebar-collapsed .main-area { margin-left: var(--sidebar-mini-w); }
+    .chips-bar {
+      position: sticky; top: var(--header-h); background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(12px);
+      padding: 10px 24px 14px; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; z-index: 20;
+    }
+    .chips-bar::-webkit-scrollbar { display: none; }
+    .chip {
+      height: 32px; padding: 0 14px; border-radius: var(--radius-sm); background: var(--bg-surface);
+      color: var(--text-secondary); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .chip:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .chip.active { background: var(--text-primary); color: #000000; font-weight: 600; }
+
+    .feed-header { padding: 4px 24px 16px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .feed-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
+    .feed-meta { font-size: 12.5px; color: var(--text-muted); }
+
+    .video-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; padding: 0 24px; }
+    @media (max-width: 1320px) { .video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 960px) {
+      .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sidebar { transform: translateX(-100%); width: var(--sidebar-w); }
+      body.mobile-sidebar-open .sidebar { transform: translateX(0); }
+      .main-area, body.sidebar-collapsed .main-area { margin-left: 0; }
+    }
+    @media (max-width: 600px) {
+      .video-grid { grid-template-columns: 1fr; padding: 0 14px; }
+      .chips-bar, .feed-header { padding-left: 14px; padding-right: 14px; }
+      .topbar-left, .topbar-right { min-width: auto; }
+      .topbar-center { margin: 0 10px; }
+    }
+
+    .video-card { display: flex; flex-direction: column; gap: 10px; border-radius: var(--radius-md); padding: 4px; margin: -4px; transition: background 0.18s ease; }
+    .video-card:hover { background: #080808; }
+    .thumb-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; background: #0b0b0b; cursor: pointer; }
+    .thumb-art { width: 100%; height: 100%; display: block; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    .video-card:hover .thumb-art { transform: scale(1.025); }
+    .thumb-duration { position: absolute; right: 8px; bottom: 8px; padding: 2px 6px; border-radius: 5px; background: rgba(0, 0, 0, 0.86); color: #ffffff; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+    .thumb-tag { position: absolute; left: 8px; top: 8px; padding: 3px 7px; border-radius: 5px; background: rgba(14, 14, 14, 0.88); color: #d4d4d4; font-size: 10.5px; font-weight: 600; letter-spacing: 0.03em; }
+    .card-body { display: flex; gap: 11px; align-items: flex-start; padding: 0 2px; }
+    .channel-avatar { width: 34px; height: 34px; border-radius: 9999px; background: #141414; color: #e5e5e5; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .card-meta { flex: 1; min-width: 0; }
+    .video-title { font-size: 14px; font-weight: 600; line-height: 1.38; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; margin-bottom: 4px; }
+    .video-channel { font-size: 12.5px; color: var(--text-secondary); line-height: 1.35; display: flex; align-items: center; gap: 5px; }
+    .video-channel:hover { color: var(--text-primary); }
+    .verified-dot { width: 12px; height: 12px; color: var(--text-muted); flex-shrink: 0; }
+    .video-stats { font-size: 12px; color: var(--text-muted); line-height: 1.4; margin-top: 1px; }
+    .card-save-btn { width: 28px; height: 28px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); opacity: 0; transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease; flex-shrink: 0; }
+    .video-card:hover .card-save-btn, .card-save-btn.saved { opacity: 1; }
+    .card-save-btn:hover { background: var(--accent-dim); color: var(--text-primary); }
+    .card-save-btn.saved { color: var(--text-primary); }
+
+    .empty-state { grid-column: 1 / -1; padding: 72px 20px; text-align: center; color: var(--text-muted); }
+    .empty-state h3 { color: var(--text-primary); font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .empty-state p { font-size: 13.5px; margin-bottom: 16px; }
+    .btn-ghost { padding: 8px 16px; border-radius: var(--radius-pill); background: var(--bg-surface); color: var(--text-primary); font-size: 13px; font-weight: 500; transition: background 0.15s ease; }
+    .btn-ghost:hover { background: var(--bg-hover); }
+
+    .watch-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.98); z-index: 60; display: none; overflow-y: auto; padding: 20px 24px 48px; }
+    .watch-overlay.open { display: block; }
+    .watch-topbar { max-width: 1360px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: space-between; }
+    .watch-layout { max-width: 1360px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; }
+    @media (max-width: 1024px) { .watch-layout { grid-template-columns: 1fr; } }
+    .player-box { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); background: #070707; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+    .player-visual { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .player-visual svg { width: 100%; height: 100%; }
+    .player-box:fullscreen, .player-box:-webkit-full-screen { width: 100vw; height: 100vh; max-height: none; border-radius: 0; aspect-ratio: auto; }
+    .player-fs-float { position: absolute; top: 12px; right: 12px; z-index: 6; width: 34px; height: 34px; border-radius: 8px; background: rgba(0, 0, 0, 0.72); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; opacity: 0.82; transition: opacity 0.15s ease, background 0.15s ease; }
+    .player-fs-float:hover { opacity: 1; background: rgba(0, 0, 0, 0.95); }
+    .video-sub-overlay { position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); max-width: 86%; padding: 6px 14px; border-radius: 8px; background: rgba(0, 0, 0, 0.8); color: #ffffff; font-size: var(--sub-size, 15px); font-weight: 600; line-height: 1.45; text-align: center; direction: rtl; pointer-events: none; z-index: 4; display: none; }
+    .player-controls { position: relative; z-index: 2; background: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent); padding: 28px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .scrubber { width: 100%; height: 4px; background: rgba(255, 255, 255, 0.16); border-radius: 9999px; cursor: pointer; position: relative; }
+    .scrubber-fill { height: 100%; width: 28%; background: #ffffff; border-radius: 9999px; transition: width 0.15s linear; }
+    .controls-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-secondary); }
+    .controls-left { display: flex; align-items: center; gap: 12px; }
+    .play-toggle { width: 32px; height: 32px; border-radius: 9999px; background: rgba(255, 255, 255, 0.1); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; }
+    .play-toggle:hover { background: rgba(255, 255, 255, 0.2); }
+    .watch-title { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); margin-top: 16px; line-height: 1.35; }
+    .watch-actions-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; }
+    .watch-channel-info { display: flex; align-items: center; gap: 12px; }
+    .subscribe-btn { height: 34px; padding: 0 16px; border-radius: var(--radius-pill); background: var(--text-primary); color: #000000; font-size: 13px; font-weight: 600; transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease; }
+    .subscribe-btn.subscribed { background: var(--bg-surface); color: var(--text-secondary); }
+    .action-pills { display: flex; align-items: center; gap: 8px; }
+    .action-pill { height: 34px; padding: 0 14px; border-radius: var(--radius-pill); background: var(--bg-surface); color: var(--text-secondary); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; transition: background 0.15s ease, color 0.15s ease; }
+    .action-pill:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .action-pill.active { background: var(--text-primary); color: #000000; font-weight: 600; }
+    .watch-desc { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--bg-elevated); font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
+    .watch-refs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ref-pill { padding: 5px 11px; border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+    .ref-pill:hover { background: var(--bg-hover); }
+    .upnext-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; }
+    .upnext-list { display: flex; flex-direction: column; gap: 10px; }
+    .upnext-item { display: flex; gap: 10px; padding: 6px; border-radius: var(--radius-sm); cursor: pointer; transition: background 0.15s ease; }
+    .upnext-item:hover { background: var(--bg-elevated); }
+    .upnext-thumb { width: 148px; aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; flex-shrink: 0; background: #0b0b0b; position: relative; }
+    .upnext-info { flex: 1; min-width: 0; }
+    .upnext-info h4 { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+    .upnext-info p { font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px); background: #161616; color: #ffffff; padding: 9px 16px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 80; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .translation-bar { margin-top: 12px; background: #090909; border-radius: var(--radius-md); padding: 12px 16px; display: none; flex-direction: column; gap: 8px; }
+    .translation-bar.visible { display: flex; }
+    .translation-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .translation-bar-meta { font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+    .translation-bar-body { display: flex; flex-direction: column; gap: 5px; }
+    .caption-line { padding: 2px 0; color: #ffffff; font-weight: 500; line-height: 1.5; }
+    .caption-line.ar { direction: rtl; font-size: var(--sub-size, 15px); color: #ffffff; }
+    .caption-line.en { font-size: calc(var(--sub-size, 15px) - 2px); color: #b5b5b5; }
+    .dub-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 9999px; background: rgba(255, 255, 255, 0.1); color: #ffffff; font-size: 11px; font-weight: 600; }
+    .player-right-controls { display: flex; align-items: center; gap: 8px; }
+    .player-mini-btn { padding: 4px 9px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); font-size: 11.5px; font-weight: 600; transition: background 0.15s ease, color 0.15s ease; }
+    .player-mini-btn:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+    .player-mini-btn.active { background: #ffffff; color: #000000; }
+
+    .settings-view { display: none; padding: 18px 24px 56px; max-width: 1060px; }
+    .settings-view.open { display: block; }
+    .settings-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    .settings-header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; }
+    .settings-header p { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+    .settings-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .settings-tab { height: 34px; padding: 0 15px; border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-secondary); font-size: 13px; font-weight: 500; transition: background 0.15s ease, color 0.15s ease; }
+    .settings-tab:hover { background: var(--bg-hover); color: #ffffff; }
+    .settings-tab.active { background: #ffffff; color: #000000; font-weight: 600; }
+    .settings-panel { display: none; flex-direction: column; gap: 14px; }
+    .settings-panel.active { display: flex; }
+    .setting-card { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .setting-card-title { font-size: 14px; font-weight: 600; color: #ffffff; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    @media (max-width: 640px) { .setting-row { flex-direction: column; align-items: flex-start; } .settings-view { padding: 14px 14px 48px; } }
+    .setting-info { flex: 1; min-width: 0; }
+    .setting-label { font-size: 13.5px; font-weight: 500; color: #ffffff; }
+    .setting-desc { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+    .seg-group { display: inline-flex; flex-wrap: wrap; gap: 4px; background: #050505; padding: 4px; border-radius: 10px; }
+    .seg-btn { padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); transition: background 0.15s ease, color 0.15s ease; }
+    .seg-btn:hover { color: #ffffff; background: var(--bg-surface); }
+    .seg-btn.active { background: #ffffff; color: #000000; font-weight: 600; }
+    .switch { position: relative; width: 42px; height: 24px; border-radius: 9999px; background: #1b1b1b; flex-shrink: 0; transition: background 0.18s ease; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9999px; background: #787878; transition: transform 0.18s ease, background 0.18s ease; }
+    .switch.on { background: #ffffff; }
+    .switch.on::after { transform: translateX(18px); background: #000000; }
+    .range-wrap { display: flex; align-items: center; gap: 10px; min-width: 180px; }
+    .range-input { -webkit-appearance: none; appearance: none; width: 130px; height: 4px; border-radius: 9999px; background: #222222; outline: none; }
+    .range-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 9999px; background: #ffffff; cursor: pointer; }
+    .range-val { font-size: 12px; color: var(--text-secondary); min-width: 34px; text-align: right; }
+    .trans-preview { background: #040404; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+    .trans-preview-tag { font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 4px; }
+    .channel-manage-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: #0d0d0d; }
+    .channel-manage-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .channel-manage-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mini-select { background: #161616; color: #d4d4d4; border: none; border-radius: 7px; padding: 6px 10px; font-size: 12px; font-family: inherit; outline: none; cursor: pointer; }
+    .add-channel-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .dark-input { flex: 1; min-width: 200px; height: 36px; padding: 0 14px; border-radius: var(--radius-sm); background: #121212; color: #ffffff; font-size: 13px; }
+    .dark-input::placeholder { color: var(--text-muted); }
+    .btn-white { height: 36px; padding: 0 16px; border-radius: var(--radius-sm); background: #ffffff; color: #000000; font-size: 13px; font-weight: 600; }
+    .btn-white:hover { opacity: 0.9; }
+    .skeleton-card { display: flex; flex-direction: column; gap: 10px; }
+    .skeleton-thumb { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); background: linear-gradient(90deg, #0b0b0b 25%, #141414 50%, #0b0b0b 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    .skeleton-line { height: 13px; border-radius: 6px; background: #111111; width: 82%; }
+    .skeleton-line.short { width: 52%; height: 11px; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .subs-quick-bar { display: none; padding: 0 24px 16px; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .subs-quick-bar.visible { display: flex; }
+    .transcript-drawer { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); max-height: 200px; overflow-y: auto; flex-direction: column; gap: 6px; }
+    .transcript-drawer.open { display: flex; }
+    .transcript-item { font-size: 13px; line-height: 1.5; color: var(--text-secondary); padding: 4px 8px; border-radius: 6px; cursor: pointer; direction: rtl; text-align: right; }
+    .transcript-item:hover, .transcript-item.active { background: rgba(255,255,255,0.08); color: #ffffff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" id="menuToggle" aria-label="Toggle navigation">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+      </button>
+      <button type="button" class="brand" id="brandHome">
+        <span class="brand-mark">
+          <svg viewBox="0 0 12 12"><polygon points="2,1 11,6 2,11"></polygon></svg>
+        </span>
+        <span class="brand-name">TubeWork</span>
+      </button>
+    </div>
+
+    <div class="topbar-center">
+      <div class="search-shell">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search models, repositories, creators..." autocomplete="off" />
+        <button class="search-clear" id="searchClear" aria-label="Clear search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <button class="search-submit" id="searchSubmit" aria-label="Search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7.5"></circle><line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="icon-btn badge-dot" id="watchLaterShortcut" title="Watch Later" aria-label="Watch Later">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline>
+        </svg>
+        <span class="badge-count" id="savedBadge">0</span>
+      </button>
+      <button class="icon-btn" id="trendingShortcut" title="Trending" aria-label="Trending">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline>
+        </svg>
+      </button>
+      <button class="icon-btn" id="settingsShortcut" title="Settings" aria-label="Settings">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group">
+        <button class="nav-item active" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"></path></svg><span class="nav-label">Home</span></button>
+        <button class="nav-item" data-view="trending"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg><span class="nav-label">Trending</span></button>
+        <button class="nav-item" data-view="subscriptions"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"></rect><line x1="7" y1="3.5" x2="17" y2="3.5"></line><polygon points="10.5,11 15.5,13.5 10.5,16"></polygon></svg><span class="nav-label">Subscriptions</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-section-label">Explore</div>
+        <button class="nav-item" data-view="models"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"></rect><circle cx="12" cy="12" r="3"></circle></svg><span class="nav-label">Models</span></button>
+        <button class="nav-item" data-view="github"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="nav-label">GitHub</span></button>
+        <button class="nav-item" data-view="posts"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span class="nav-label">Dev Posts</span></button>
+        <button class="nav-item" data-view="academic"><svg viewBox="0 0 24 24"><path d="M2 6h6a4 4 0 0 1 4 4v10a3 3 0 0 0-3-3H2z"></path><path d="M22 6h-6a4 4 0 0 0-4 4v10a3 3 0 0 1 3-3h7z"></path></svg><span class="nav-label">Academic</span></button>
+        <button class="nav-item" data-view="experiments"><svg viewBox="0 0 24 24"><path d="M9 3h6"></path><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"></path></svg><span class="nav-label">Experiments</span></button>
+        <button class="nav-item" data-view="forums"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg><span class="nav-label">Reddit &amp; Forums</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-section-label">Library</div>
+        <button class="nav-item" data-view="saved"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg><span class="nav-label">Watch Later</span></button>
+        <button class="nav-item" data-view="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><polyline points="3 3 3 8 8 8"></polyline><polyline points="12 7 12 12 15 14"></polyline></svg><span class="nav-label">History</span></button>
+        <button class="nav-item" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span class="nav-label">Settings</span></button>
+      </div>
+      <div class="nav-group subs-group" id="subsSidebarGroup"><div class="nav-section-label">Channels</div></div>
+    </aside>
+
+    <main class="main-area">
+      <div id="feedSection">
+        <div class="chips-bar" id="chipsBar"></div>
+        <div class="feed-header">
+          <h1 class="feed-title" id="feedTitle">Recommended</h1>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="feed-meta" id="feedMeta"></span>
+            <button class="btn-ghost" id="refreshFeedBtn" title="Discover fresh videos" style="padding:5px 12px;font-size:12px;">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="subs-quick-bar" id="subsQuickBar">
+          <input type="text" class="dark-input" id="quickSubInput" placeholder="Subscribe to any YouTube channel (@handle or UC...)" style="max-width:420px;" />
+          <button class="btn-white" id="quickSubBtn">+ Subscribe</button>
+        </div>
+        <section class="video-grid" id="videoGrid"></section>
+        <div id="loadMoreWrap" style="display:none;justify-content:center;margin-top:24px;"><button class="btn-ghost" id="loadMoreBtn">Load more videos</button></div>
+      </div>
+
+      <section class="settings-view" id="settingsView">
+        <div class="settings-header">
+          <div>
+            <h1>Settings</h1>
+            <p>Tailor your feed, real-time Arabic &amp; English translation, dubbing, and channel sources.</p>
+          </div>
+          <button class="btn-ghost" id="resetSettingsBtn">Reset defaults</button>
+        </div>
+
+        <div class="settings-tabs" id="settingsTabs">
+          <button class="settings-tab active" data-stab="translation">Audio &amp; Translation</button>
+          <button class="settings-tab" data-stab="ai">AI Feed &amp; Ranking</button>
+          <button class="settings-tab" data-stab="channels">Channels</button>
+          <button class="settings-tab" data-stab="privacy">Playback &amp; Privacy</button>
+        </div>
+
+        <div class="settings-panel active" id="panel-translation">
+          <div class="setting-card">
+            <div class="setting-card-title">Video Language &amp; Real-Time Translation</div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-label">Source Language Handling</div>
+                <div class="setting-desc">Keep English as the global standard while auto-translating non-English videos (Chinese, Japanese, etc.).</div>
+              </div>
+              <div class="seg-group" data-setting="primaryLang">
+                <button class="seg-btn active" data-val="en">English (Global)</button>
+                <button class="seg-btn" data-val="auto">Auto-detect Source</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-label">Subtitle Language</div>
+                <div class="setting-desc">Switch between Original, English, Arabic, or Dual EN + AR captions.</div>
+              </div>
+              <div class="seg-group" data-setting="translationMode">
+                <button class="seg-btn" data-val="off">Original</button>
+                <button class="seg-btn" data-val="en_sub">English</button>
+                <button class="seg-btn" data-val="ar_sub">Arabic</button>
+                <button class="seg-btn active" data-val="bilingual">EN + AR</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-label">Live Voice Dubbing Track</div>
+                <div class="setting-desc">Real-time AI voice dubbing in Arabic or English over any source language.</div>
+              </div>
+              <div class="seg-group" data-setting="dubTrack">
+                <button class="seg-btn active" data-val="original">Original Audio</button>
+                <button class="seg-btn" data-val="en_dub">EN Voice Dub</button>
+                <button class="seg-btn" data-val="ar_dub">AR Voice Dub</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-label">Arabic Dubbing Voice</div>
+                <div class="setting-desc">Voice profile used when live Arabic dubbing is active.</div>
+              </div>
+              <div class="seg-group" data-setting="dubVoice">
+                <button class="seg-btn active" data-val="studio">Natural Studio</button>
+                <button class="seg-btn" data-val="crisp">Technical Crisp</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-label">Original Audio Ducking</div>
+                <div class="setting-desc">Keep subtle speaker cadence underneath live voice dubbing.</div>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="duckingRange" min="0" max="50" step="5" value="15" />
+                <span class="range-val" id="duckingVal">15%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-label">Subtitle Size</div>
+                <div class="setting-desc">Adjust caption readability on pure black backgrounds.</div>
+              </div>
+              <div class="seg-group" data-setting="subSize">
+                <button class="seg-btn" data-val="13">Compact</button>
+                <button class="seg-btn active" data-val="15">Standard</button>
+                <button class="seg-btn" data-val="18">Large</button>
+              </div>
+            </div>
+          </div>
+          <div class="setting-card">
+            <div class="setting-card-title">Live Caption Preview</div>
+            <div class="trans-preview" id="transPreviewBox"></div>
+          </div>
+        </div>
+
+        <div class="settings-panel" id="panel-ai">
+          <div class="setting-card">
+            <div class="setting-card-title">Feed Ranking &amp; Topics</div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-label">Ranking Focus</div>
+                <div class="setting-desc">Prioritize what surfaces first in Recommended and Trending.</div>
+              </div>
+              <div class="seg-group" data-setting="rankingFocus">
+                <button class="seg-btn active" data-val="balanced">Balanced</button>
+                <button class="seg-btn" data-val="models">Models First</button>
+                <button class="seg-btn" data-val="github">GitHub First</button>
+                <button class="seg-btn" data-val="academic">Academic</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-label">New Models &amp; Benchmarks</div><div class="setting-desc">Include model releases, evals, and architecture breakdowns.</div></div>
+              <button class="switch on" data-toggle="topicModels" aria-label="Toggle New Models"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-label">GitHub Repositories</div><div class="setting-desc">Show videos linked to trending open-source repositories.</div></div>
+              <button class="switch on" data-toggle="topicGithub" aria-label="Toggle GitHub Repositories"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-label">Developer Posts &amp; Threads</div><div class="setting-desc">Surface creator notes and technical X/Reddit threads alongside videos.</div></div>
+              <button class="switch on" data-toggle="topicPosts" aria-label="Toggle Developer Posts"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-label">Clean Focus Mode (Hide View Counts)</div><div class="setting-desc">Hide view counts across cards for a calmer browsing experience.</div></div>
+              <button class="switch" data-toggle="hideViews" aria-label="Toggle Hide View Counts"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-panel" id="panel-channels">
+          <div class="setting-card">
+            <div class="setting-card-title">Add Channel Source</div>
+            <div class="add-channel-bar">
+              <input type="text" class="dark-input" id="newChannelInput" placeholder="Channel name or @handle (e.g. @DeepMind)" />
+              <button class="btn-white" id="addChannelBtn">Add Channel</button>
+            </div>
+          </div>
+          <div class="setting-card">
+            <div class="setting-card-title">Tracked Channels &amp; Language Override</div>
+            <div id="channelsManageList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+
+        <div class="settings-panel" id="panel-privacy">
+          <div class="setting-card">
+            <div class="setting-card-title">Playback &amp; Privacy</div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-label">Privacy-Enhanced Playback</div><div class="setting-desc">Always stream through youtube-nocookie.com without tracking cookies.</div></div>
+              <button class="switch on" data-toggle="nocookie" aria-label="Toggle Privacy-Enhanced Playback"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-label">Autoplay Next Video</div><div class="setting-desc">Automatically queue and play the next video in Up Next.</div></div>
+              <button class="switch" data-toggle="autoplay" aria-label="Toggle Autoplay"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-label">Default Playback Speed</div><div class="setting-desc">Preferred speed for technical walkthroughs.</div></div>
+              <div class="seg-group" data-setting="speed">
+                <button class="seg-btn active" data-val="1x">1.0x</button>
+                <button class="seg-btn" data-val="1.25x">1.25x</button>
+                <button class="seg-btn" data-val="1.5x">1.5x</button>
+                <button class="seg-btn" data-val="2x">2.0x</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-label">Local Watch History</div><div class="setting-desc">Clear recently watched videos stored in this session.</div></div>
+              <button class="btn-ghost" id="clearHistoryBtn">Clear History</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Watch Overlay -->
+  <div class="watch-overlay" id="watchOverlay">
+    <div class="watch-topbar">
+      <button class="btn-ghost" id="closeWatchBtn">← Back to Feed</button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="feed-meta" id="watchCategoryLabel"></span>
+        <button class="btn-ghost" id="fullscreenBtn" title="Fullscreen">⛶ Fullscreen</button>
+      </div>
+    </div>
+    <div class="watch-layout">
+      <div>
+        <div class="player-box" id="playerBox">
+          <div class="player-visual" id="playerVisual"></div>
+          <div class="video-sub-overlay" id="videoSubOverlay"></div>
+          <button class="player-fs-float" id="playerFsFloat" title="Fullscreen (F)">⛶</button>
+          <div class="player-controls" id="playerControls">
+            <div class="scrubber" id="scrubber">
+              <div class="scrubber-fill" id="scrubberFill"></div>
+            </div>
+            <div class="controls-row">
+              <div class="controls-left">
+                <button class="play-toggle" id="playToggle" aria-label="Play or pause">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" id="playIcon">
+                    <polygon points="6,4 20,12 6,20"></polygon>
+                  </svg>
+                </button>
+                <span id="playerTime">04:12 / 18:42</span>
+              </div>
+              <div class="player-right-controls">
+                <span id="playerSpeedLabel">1.0x</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="translation-bar visible" id="translationBar">
+          <div class="translation-bar-head">
+            <div class="translation-bar-meta">
+              <span>Live Translation</span>
+              <span id="cueCounter">1 / 1</span>
+              <button class="player-mini-btn" id="prevCueBtn" title="Previous line">‹</button>
+              <button class="player-mini-btn" id="nextCueBtn" title="Next line">›</button>
+            </div>
+            <div class="player-right-controls">
+              <button class="player-mini-btn" id="transcriptToggleBtn" title="Show Full Arabic Script">النص الكامل</button>
+              <button class="player-mini-btn" id="playerCCBtn" title="Switch Subtitle Language">CC · AR</button>
+              <button class="player-mini-btn" id="playerDubBtn" title="Toggle Voice Dubbing">Audio · Orig</button>
+            </div>
+          </div>
+          <div class="translation-bar-body" id="playerCaptions"></div>
+          <div class="transcript-drawer" id="transcriptDrawer"></div>
+        </div>
+
+        <h2 class="watch-title" id="watchTitle"></h2>
+
+        <div class="watch-actions-bar">
+          <div class="watch-channel-info">
+            <span class="channel-avatar" id="watchAvatar"></span>
+            <div>
+              <div class="video-channel" id="watchChannel" style="color:#ffffff;font-weight:600;font-size:14px;"></div>
+              <div class="video-stats" id="watchSubscribers"></div>
+            </div>
+            <button class="subscribe-btn" id="watchSubscribeBtn">Subscribe</button>
+          </div>
+
+          <div class="action-pills">
+            <button class="action-pill" id="watchLikeBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 10v12"></path>
+                <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path>
+              </svg>
+              <span id="watchLikeCount"></span>
+            </button>
+            <button class="action-pill" id="watchSaveBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15.5 14"></polyline>
+              </svg>
+              <span id="watchSaveLabel">Watch Later</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="watch-desc">
+          <div id="watchDescText"></div>
+          <div class="watch-refs" id="watchRefs"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="upnext-title">Up Next</div>
+        <div class="upnext-list" id="upnextList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CHANNELS = [
+      { id: "karpathy", name: "Andrej Karpathy", initials: "AK", subs: "940K subscribers", subscribed: true },
+      { id: "3b1b", name: "3Blue1Brown", initials: "3B", subs: "6.8M subscribers", subscribed: true },
+      { id: "anthropic", name: "Anthropic", initials: "AN", subs: "610K subscribers", subscribed: true },
+      { id: "huggingface", name: "Hugging Face", initials: "HF", subs: "520K subscribers", subscribed: true },
+      { id: "qwen", name: "Qwen Research (ZH)", initials: "QW", subs: "240K subscribers", subscribed: true },
+      { id: "simonw", name: "Simon Willison", initials: "SW", subs: "185K subscribers", subscribed: false },
+      { id: "kilcher", name: "Yannic Kilcher", initials: "YK", subs: "310K subscribers", subscribed: true },
+      { id: "2mp", name: "Two Minute Papers", initials: "2M", subs: "1.6M subscribers", subscribed: false }
+    ];
+
+    const CATEGORIES = [
+      { id: "all", label: "All" },
+      { id: "trending", label: "Trending" },
+      { id: "models", label: "New Models" },
+      { id: "academic", label: "Academic" },
+      { id: "experiments", label: "Experiments" },
+      { id: "github", label: "GitHub" },
+      { id: "forums", label: "Reddit & Forums" },
+      { id: "posts", label: "Dev Posts" }
+    ];
+
+    const VIDEOS = [
+      {
+        id: "v1",
+        title: "Building a Reasoning Model from Scratch in Pure Python",
+        channelId: "karpathy",
+        views: "482K views",
+        age: "4 hours ago",
+        duration: "42:18",
+        totalSec: 2538,
+        category: "models",
+        tags: ["trending", "models", "tutorials"],
+        badge: "Trending",
+        likes: 28400,
+        repo: "karpathy/llm-reasoner",
+        post: "@karpathy · Thread on test-time compute",
+        art: "wave",
+        desc: "Step-by-step walkthrough of reinforcement-tuned chain-of-thought sampling, verifier scoring, and clean KV-cache batching without heavy frameworks."
+      },
+      {
+        id: "v2",
+        title: "Open-Weights 32B Coding Model Outperforms Proprietary Baselines on SWE-bench",
+        channelId: "huggingface",
+        views: "215K views",
+        age: "7 hours ago",
+        duration: "14:06",
+        totalSec: 846,
+        category: "github",
+        tags: ["trending", "models", "github", "opensource"],
+        badge: "GitHub",
+        likes: 11200,
+        repo: "huggingface/open-coder-32b",
+        post: "@reach_vb · Quantization & GGUF benchmarks",
+        art: "grid",
+        desc: "Deep look at the architecture, training mixture, and local 4-bit inference speed on consumer GPUs."
+      },
+      {
+        id: "v3",
+        title: "Designing Reliable Tool-Using Agents with Minimal Context Bloat",
+        channelId: "anthropic",
+        views: "194K views",
+        age: "1 day ago",
+        duration: "19:50",
+        totalSec: 1190,
+        category: "agents",
+        tags: ["trending", "agents", "posts"],
+        badge: "Trending",
+        likes: 14900,
+        repo: "anthropics/agent-patterns",
+        post: "@alexalbert__ · Agent loop eval notes",
+        art: "nodes",
+        desc: "Practical patterns for deterministic tool routing, structured error recovery, and keeping long-running agent loops fast."
+      },
+      {
+        id: "v4",
+        title: "Local-First LLM CLI Tools: SQLite, Embeddings & Zero-Latency Search",
+        channelId: "simonw",
+        views: "98K views",
+        age: "1 day ago",
+        duration: "23:12",
+        totalSec: 1392,
+        category: "github",
+        tags: ["github", "opensource", "tutorials"],
+        badge: "GitHub",
+        likes: 6400,
+        repo: "simonw/llm",
+        post: "@simonw · Running local embeddings in 20 lines",
+        art: "terminal",
+        desc: "How to pipe shell streams into local models, store vector indexes inside SQLite, and ship fast developer utilities."
+      },
+      {
+        id: "v5",
+        title: "FlashAttention-4 & Sparse Kernels: Why Memory Bandwidth Still Wins",
+        channelId: "kilcher",
+        views: "163K views",
+        age: "2 days ago",
+        duration: "31:44",
+        totalSec: 1904,
+        category: "tutorials",
+        tags: ["models", "tutorials"],
+        badge: "",
+        likes: 9300,
+        repo: "Dao-AILab/flash-attention",
+        post: "@tri_dao · Kernel fusion breakdown",
+        art: "matrix",
+        desc: "Paper breakdown covering warp-level scheduling, FP8 tensor cores, and what actually speeds up 128K context windows."
+      },
+      {
+        id: "v6",
+        title: "Real-Time Voice & Multimodal Streaming Under 180ms Latency",
+        channelId: "2mp",
+        views: "340K views",
+        age: "2 days ago",
+        duration: "11:29",
+        totalSec: 689,
+        category: "models",
+        tags: ["trending", "models"],
+        badge: "Trending",
+        likes: 19700,
+        repo: "livekit/agents",
+        post: "@swyx · Latency budget for voice AI",
+        art: "pulse",
+        desc: "A clear breakdown of full-duplex audio tokenization, barge-in detection, and streaming TTS pipelines."
+      },
+      {
+        id: "v7",
+        title: "MCP Servers & Desktop Automation: Giving AI Safe Local File Access",
+        channelId: "simonw",
+        views: "129K views",
+        age: "3 days ago",
+        duration: "16:40",
+        totalSec: 1000,
+        category: "posts",
+        tags: ["agents", "posts", "github"],
+        badge: "Dev Post",
+        likes: 8100,
+        repo: "modelcontextprotocol/servers",
+        post: "@jxnlco · Tool schemas that models actually obey",
+        art: "nodes",
+        desc: "Comparing permission boundaries, structured tool outputs, and practical workflows for local developer automation."
+      },
+      {
+        id: "v8",
+        title: "Fine-Tuning Small Vision-Language Models on a Single 16GB GPU",
+        channelId: "huggingface",
+        views: "87K views",
+        age: "4 days ago",
+        duration: "27:05",
+        totalSec: 1625,
+        category: "opensource",
+        tags: ["opensource", "tutorials", "github"],
+        badge: "GitHub",
+        likes: 5200,
+        repo: "huggingface/trl",
+        post: "@mervenoyann · QLoRA recipe for VLM",
+        art: "grid",
+        desc: "End-to-end LoRA training script, dataset formatting, and evaluation benchmarks for compact multimodal models."
+      },
+      {
+        id: "v9",
+        title: "Attention in Transformers, Visually Explained | Deep Learning Ch. 6",
+        channelId: "3b1b",
+        views: "2.1M views",
+        age: "5 days ago",
+        duration: "26:10",
+        totalSec: 1570,
+        category: "academic",
+        tags: ["academic", "models"],
+        badge: "Academic",
+        likes: 94000,
+        repo: "3b1b/videos",
+        post: "r/MachineLearning · Top visual intuition thread",
+        art: "matrix",
+        desc: "Visualizing Query-Key-Value projections, multi-head attention geometry, and how context flows through transformer layers."
+      },
+      {
+        id: "v10",
+        title: "Qwen3-Coder Live Benchmark: Multi-File Repo Agents in Chinese & English",
+        channelId: "qwen",
+        views: "148K views",
+        age: "6 hours ago",
+        duration: "15:32",
+        totalSec: 932,
+        category: "experiments",
+        tags: ["trending", "experiments", "models", "github", "forums"],
+        badge: "ZH → EN/AR",
+        likes: 12400,
+        repo: "QwenLM/Qwen3-Coder",
+        post: "r/LocalLLaMA · 1.4K upvotes · Local GGUF tests",
+        art: "pulse",
+        desc: "Exclusive live engineering demo originally recorded in Mandarin Chinese, with instant English and Arabic translation + voice dubbing."
+      }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      primaryLang: "en",
+      translationMode: "ar_sub",
+      dubTrack: "original",
+      dubVoice: "studio",
+      ducking: 15,
+      subSize: "15",
+      rankingFocus: "balanced",
+      topicModels: true,
+      topicGithub: true,
+      topicPosts: true,
+      hideViews: false,
+      nocookie: true,
+      autoplay: false,
+      speed: "1x"
+    };
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem("tubework_settings_v1");
+        if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      } catch (e) {}
+      return { ...DEFAULT_SETTINGS };
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem("tubework_settings_v1", JSON.stringify(state.settings));
+      } catch (e) {}
+    }
+
+    const CAPTIONS_BY_VIDEO = {
+      v1: [
+        { en: "We start with a clean verifier loop in pure Python.", ar: "نبدأ بحلقة تحقق نظيفة بلغة بايثون الخالصة." },
+        { en: "Notice how test-time compute scales reasoning accuracy.", ar: "لاحظ كيف يرفع الحساب وقت الاختبار دقة الاستنتاج." }
+      ],
+      v2: [
+        { en: "This 32B open-weights model runs locally in 4-bit.", ar: "يعمل هذا النموذج المفتوح بحجم 32B محلياً بدقة 4-bit." },
+        { en: "Let's inspect the SWE-bench patch generation results.", ar: "دعونا نستعرض نتائج توليد التصحيحات على معيار SWE-bench." }
+      ],
+      v3: [
+        { en: "Keep tool schemas concise so the agent stays deterministic.", ar: "حافظ على إيجاز مخططات الأدوات ليبقى الوكيل دقيقاً." },
+        { en: "Structured error recovery avoids unnecessary context bloat.", ar: "معالجة الأخطاء المنظمة تمنع تضخم السياق دون داعٍ." }
+      ],
+      v10: [
+        { orig: "我们来看一下多文件代码仓库的实时推理速度。", en: "Let's look at real-time multi-file repository reasoning speed.", ar: "لنلقِ نظرة على سرعة الاستنتاج الفوري عبر مستودعات متعددة الملفات." },
+        { orig: "在本地显卡上也能稳定运行长上下文代理。", en: "Long-context coding agents run smoothly even on local GPUs.", ar: "تعمل وكلاء البرمجة ذات السياق الطويل بسلاسة حتى على البطاقات المحلية." }
+      ]
+    };
+
+    const state = {
+      view: "home",
+      settingsTab: "translation",
+      category: "all",
+      channelFilter: null,
+      search: "",
+      searchResults: null,
+      searching: false,
+      refreshSeed: 0,
+      displayLimit: 24,
+      savedIds: new Set(["v1", "v3"]),
+      likedIds: new Set(),
+      historyIds: [],
+      activeVideoId: null,
+      activeCueIndex: 0,
+      feedLoaded: !location.protocol.startsWith("http"),
+      transcriptOpen: false,
+      playing: false,
+      progressPct: 24,
+      playTimer: null,
+      settings: loadSettings()
+    };
+
+    const channelMap = Object.fromEntries(CHANNELS.map(c => [c.id, c]));
+
+    function artSvg(kind, id) {
+      const patterns = {
+        wave: `<rect width="320" height="180" fill="#070707"/>
+          <path d="M0 110 Q 50 55, 100 100 T 200 85 T 320 95" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.6"/>
+          <path d="M0 125 Q 60 75, 120 115 T 230 95 T 320 110" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>
+          <circle cx="200" cy="85" r="4" fill="#ffffff"/>`,
+        grid: `<rect width="320" height="180" fill="#080808"/>
+          <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+            <line x1="64" y1="0" x2="64" y2="180"/><line x1="128" y1="0" x2="128" y2="180"/>
+            <line x1="192" y1="0" x2="192" y2="180"/><line x1="256" y1="0" x2="256" y2="180"/>
+            <line x1="0" y1="45" x2="320" y2="45"/><line x1="0" y1="90" x2="320" y2="90"/><line x1="0" y1="135" x2="320" y2="135"/>
+          </g>
+          <rect x="128" y="45" width="64" height="45" fill="rgba(255,255,255,0.12)"/>
+          <circle cx="192" cy="90" r="3.5" fill="#ffffff"/>`,
+        nodes: `<rect width="320" height="180" fill="#060606"/>
+          <g stroke="rgba(255,255,255,0.18)" stroke-width="1.2">
+            <line x1="80" y1="90" x2="160" y2="52"/><line x1="80" y1="90" x2="160" y2="128"/>
+            <line x1="160" y1="52" x2="245" y2="90"/><line x1="160" y1="128" x2="245" y2="90"/>
+          </g>
+          <circle cx="80" cy="90" r="6" fill="#181818" stroke="rgba(255,255,255,0.45)" stroke-width="1.4"/>
+          <circle cx="160" cy="52" r="6" fill="#ffffff"/>
+          <circle cx="160" cy="128" r="6" fill="#181818" stroke="rgba(255,255,255,0.35)" stroke-width="1.4"/>
+          <circle cx="245" cy="90" r="7" fill="#181818" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>`,
+        terminal: `<rect width="320" height="180" fill="#070707"/>
+          <rect x="44" y="38" width="232" height="104" rx="8" fill="#0d0d0d"/>
+          <rect x="62" y="60" width="94" height="6" rx="3" fill="rgba(255,255,255,0.55)"/>
+          <rect x="62" y="78" width="160" height="5" rx="2.5" fill="rgba(255,255,255,0.18)"/>
+          <rect x="62" y="94" width="124" height="5" rx="2.5" fill="rgba(255,255,255,0.14)"/>
+          <rect x="62" y="110" width="68" height="5" rx="2.5" fill="rgba(255,255,255,0.28)"/>`,
+        matrix: `<rect width="320" height="180" fill="#070707"/>
+          <g fill="rgba(255,255,255,0.12)">
+            <rect x="74" y="42" width="28" height="28" rx="4"/><rect x="110" y="42" width="28" height="28" rx="4"/>
+            <rect x="146" y="42" width="28" height="28" rx="4" fill="rgba(255,255,255,0.48)"/>
+            <rect x="182" y="42" width="28" height="28" rx="4"/><rect x="218" y="42" width="28" height="28" rx="4"/>
+            <rect x="74" y="78" width="28" height="28" rx="4"/><rect x="110" y="78" width="28" height="28" rx="4" fill="rgba(255,255,255,0.85)"/>
+            <rect x="146" y="78" width="28" height="28" rx="4"/><rect x="182" y="78" width="28" height="28" rx="4"/>
+            <rect x="218" y="78" width="28" height="28" rx="4" fill="rgba(255,255,255,0.25)"/>
+            <rect x="74" y="114" width="28" height="28" rx="4"/><rect x="110" y="114" width="28" height="28" rx="4"/>
+            <rect x="146" y="114" width="28" height="28" rx="4"/><rect x="182" y="114" width="28" height="28" rx="4" fill="rgba(255,255,255,0.35)"/>
+            <rect x="218" y="114" width="28" height="28" rx="4"/>
+          </g>`,
+        pulse: `<rect width="320" height="180" fill="#070707"/>
+          <g fill="rgba(255,255,255,0.24)">
+            <rect x="92" y="76" width="5" height="28" rx="2.5"/><rect x="106" y="60" width="5" height="60" rx="2.5"/>
+            <rect x="120" y="44" width="5" height="92" rx="2.5" fill="#ffffff"/><rect x="134" y="68" width="5" height="44" rx="2.5"/>
+            <rect x="148" y="52" width="5" height="76" rx="2.5" fill="rgba(255,255,255,0.65)"/><rect x="162" y="64" width="5" height="52" rx="2.5"/>
+            <rect x="176" y="38" width="5" height="104" rx="2.5" fill="#ffffff"/><rect x="190" y="66" width="5" height="48" rx="2.5"/>
+            <rect x="204" y="56" width="5" height="68" rx="2.5"/><rect x="218" y="74" width="5" height="32" rx="2.5"/>
+          </g>`
+      };
+      return `<svg class="thumb-art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${patterns[kind] || patterns.wave}</svg>`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(Math.floor(sec % 60)).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function formatLikes(n) {
+      return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K` : String(n);
+    }
+
+    function ensureChannel(v) {
+      if (!v || !v.channelId) return { id: "unknown", name: "Creator", initials: "AI", subs: "YouTube Creator", subscribed: false, langPref: "global" };
+      if (!channelMap[v.channelId]) {
+        const cname = v.channelName || "YouTube Creator";
+        channelMap[v.channelId] = {
+          id: v.channelId,
+          name: cname,
+          initials: cname.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase() || "AI",
+          subs: "YouTube Creator",
+          subscribed: false,
+          langPref: "global"
+        };
+      }
+      return channelMap[v.channelId];
+    }
+
+    function findVideoById(videoId) {
+      return VIDEOS.find(item => item.id === videoId) || (state.searchResults || []).find(item => item.id === videoId);
+    }
+
+    function getFilteredVideos() {
+      if (Array.isArray(state.searchResults)) {
+        return state.searchResults;
+      }
+      const q = state.search.trim().toLowerCase();
+      const s = state.settings;
+      const list = VIDEOS.filter(v => {
+        const ch = ensureChannel(v);
+        if (!s.topicModels && v.category === "models") return false;
+        if (!s.topicGithub && v.category === "github") return false;
+        if (!s.topicPosts && v.category === "posts") return false;
+        if (state.channelFilter && v.channelId !== state.channelFilter) return false;
+        if (state.view === "trending" && !v.tags.includes("trending")) return false;
+        if (state.view === "subscriptions" && !ch.subscribed) return false;
+        if (state.view === "models" && !v.tags.includes("models")) return false;
+        if (state.view === "github" && !v.tags.includes("github")) return false;
+        if (state.view === "posts" && !v.tags.includes("posts")) return false;
+        if (state.view === "academic" && !v.tags.includes("academic")) return false;
+        if (state.view === "experiments" && !v.tags.includes("experiments")) return false;
+        if (state.view === "forums" && !v.tags.includes("forums")) return false;
+        if (state.view === "saved" && !state.savedIds.has(v.id)) return false;
+        if (state.view === "history" && !state.historyIds.includes(v.id)) return false;
+        if (state.category !== "all" && !v.tags.includes(state.category)) return false;
+        if (q) {
+          const hay = `${v.title} ${ch.name} ${v.repo} ${v.post} ${v.desc}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (s.rankingFocus !== "balanced") {
+        list.sort((a, b) => (b.tags.includes(s.rankingFocus) ? 1 : 0) - (a.tags.includes(s.rankingFocus) ? 1 : 0));
+      }
+      return list;
+    }
+
+    function renderSidebarChannels() {
+      const group = document.getElementById("subsSidebarGroup");
+      group.innerHTML = `<div class="nav-section-label">Channels</div>`;
+      CHANNELS.forEach(ch => {
+        const btn = document.createElement("button");
+        btn.className = "nav-item" + (state.channelFilter === ch.id ? " active" : "");
+        btn.innerHTML = `<span class="sub-avatar">${ch.initials}</span><span class="nav-label">${ch.name}</span>`;
+        btn.addEventListener("click", () => {
+          state.channelFilter = state.channelFilter === ch.id ? null : ch.id;
+          state.view = "home";
+          syncNavActive();
+          renderAll();
+          document.body.classList.remove("mobile-sidebar-open");
+        });
+        group.appendChild(btn);
+      });
+    }
+
+    function renderChips() {
+      const bar = document.getElementById("chipsBar");
+      bar.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (state.category === cat.id ? " active" : "");
+        btn.textContent = cat.label;
+        btn.addEventListener("click", () => {
+          state.category = cat.id;
+          renderAll();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function syncNavActive() {
+      document.querySelectorAll(".sidebar .nav-item[data-view]").forEach(btn => {
+        btn.classList.toggle("active", !state.channelFilter && btn.dataset.view === state.view);
+      });
+    }
+
+    function renderFeed() {
+      const grid = document.getElementById("videoGrid");
+      const titleEl = document.getElementById("feedTitle");
+      const metaEl = document.getElementById("feedMeta");
+      const savedBadge = document.getElementById("savedBadge");
+      savedBadge.textContent = state.savedIds.size;
+      savedBadge.classList.toggle("visible", state.savedIds.size > 0);
+
+      const viewTitles = {
+        home: "Recommended", trending: "Trending", subscriptions: "Subscriptions",
+        models: "New Models", github: "GitHub Repositories", posts: "Developer Posts",
+        academic: "Academic & Lectures", experiments: "Experiments & Exclusives",
+        forums: "Reddit & Tech Forums", saved: "Watch Later", history: "History"
+      };
+      titleEl.textContent = Array.isArray(state.searchResults)
+        ? `Search: "${state.search.trim()}"`
+        : (state.channelFilter ? (channelMap[state.channelFilter]?.name || "Channel") : (viewTitles[state.view] || "Recommended"));
+
+      const quickBar = document.getElementById("subsQuickBar");
+      if (quickBar) quickBar.classList.toggle("visible", state.view === "subscriptions");
+      const loadMoreWrap = document.getElementById("loadMoreWrap");
+
+      if (!state.feedLoaded || state.searching) {
+        metaEl.textContent = state.searching ? "Searching YouTube..." : "Syncing live feed...";
+        if (loadMoreWrap) loadMoreWrap.style.display = "none";
+        grid.innerHTML = Array.from({ length: 8 }).map(() => `
+          <div class="skeleton-card">
+            <div class="skeleton-thumb"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>`).join("");
+        return;
+      }
+
+      const items = getFilteredVideos();
+      metaEl.textContent = `${items.length} ${items.length === 1 ? "video" : "videos"}`;
+      if (!items.length) {
+        if (loadMoreWrap) loadMoreWrap.style.display = "none";
+        grid.innerHTML = `<div class="empty-state"><h3>No videos match this filter</h3><p>Press Enter to search all of YouTube, or reset filters.</p><button class="btn-ghost" id="resetFiltersBtn">Reset filters</button></div>`;
+        document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+          state.view = "home"; state.category = "all"; state.channelFilter = null; state.search = ""; state.searchResults = null;
+          document.getElementById("searchInput").value = "";
+          document.getElementById("searchClear").classList.remove("visible");
+          syncNavActive(); renderAll();
+        });
+        return;
+      }
+      const visibleItems = items.slice(0, state.displayLimit);
+      if (loadMoreWrap) loadMoreWrap.style.display = items.length > state.displayLimit ? "flex" : "none";
+      grid.innerHTML = "";
+      visibleItems.forEach(v => {
+        const ch = ensureChannel(v);
+        const isSaved = state.savedIds.has(v.id);
+        const card = document.createElement("article");
+        card.className = "video-card";
+        card.innerHTML = `
+          <div class="thumb-wrap">
+            ${v.thumbnail ? `<img class="thumb-art" src="${v.thumbnail}" alt="" loading="lazy" style="object-fit:cover;">` : artSvg(v.art, v.id)}
+            ${v.badge ? `<span class="thumb-tag">${v.badge}</span>` : ""}
+            <span class="thumb-duration">${v.duration}</span>
+          </div>
+          <div class="card-body">
+            <span class="channel-avatar">${ch.initials}</span>
+            <div class="card-meta">
+              <div class="video-title">${v.title}</div>
+              <div class="video-channel"><span>${ch.name}</span><svg class="verified-dot" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9" opacity="0.25"/><path d="M9.5 12.2 11.2 14l3.6-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="video-stats">${state.settings.hideViews ? v.age : `${v.views} · ${v.age}`}</div>
+            </div>
+            <button class="card-save-btn ${isSaved ? "saved" : ""}" title="Save to Watch Later" aria-label="Save to Watch Later">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+            </button>
+          </div>`;
+        card.querySelector(".thumb-wrap").addEventListener("click", () => openWatch(v.id));
+        card.querySelector(".video-title").addEventListener("click", () => openWatch(v.id));
+        card.querySelector(".video-channel").addEventListener("click", () => { state.channelFilter = ch.id; state.view = "home"; syncNavActive(); renderAll(); });
+        card.querySelector(".card-save-btn").addEventListener("click", (e) => { e.stopPropagation(); toggleSaved(v.id); });
+        grid.appendChild(card);
+      });
+    }
+
+    function toggleSaved(videoId) {
+      if (state.savedIds.has(videoId)) { state.savedIds.delete(videoId); showToast("Removed from Watch Later"); }
+      else { state.savedIds.add(videoId); showToast("Saved to Watch Later"); }
+      renderFeed();
+      if (state.activeVideoId === videoId) renderWatchMeta();
+    }
+
+    function openWatch(videoId) {
+      const v = findVideoById(videoId);
+      if (!v) return;
+      state.activeVideoId = videoId; state.activeCueIndex = 0; state.playing = true; state.progressPct = 18;
+      if (!state.historyIds.includes(videoId)) state.historyIds.unshift(videoId);
+      document.getElementById("watchOverlay").classList.add("open");
+      document.body.style.overflow = "hidden";
+      renderWatchMeta(); startPlaybackLoop();
+    }
+
+    function closeWatch() {
+      document.getElementById("watchOverlay").classList.remove("open");
+      document.body.style.overflow = "";
+      const pv = document.getElementById("playerVisual");
+      if (pv) pv.innerHTML = "";
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      stopPlaybackLoop();
+      state.activeVideoId = null;
+      if (state.view === "history") renderFeed();
+    }
+
+    function startPlaybackLoop() {
+      stopPlaybackLoop(); updatePlayIcon();
+      let tick = 0;
+      state.playTimer = setInterval(() => {
+        if (!state.playing) return;
+        state.progressPct = state.progressPct >= 100 ? 0 : state.progressPct + 0.4;
+        tick += 1;
+        if (tick % 12 === 0 && state.settings.dubTrack === "original") {
+          const list = CAPTIONS_BY_VIDEO[state.activeVideoId] || [];
+          if (list.length > 1) {
+            state.activeCueIndex = (state.activeCueIndex + 1) % list.length;
+          }
+        }
+        updatePlayerTime();
+      }, 400);
+    }
+
+    function stopPlaybackLoop() { if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; } }
+    function updatePlayIcon() {
+      document.getElementById("playIcon").innerHTML = state.playing
+        ? `<rect x="6" y="5" width="4" height="14"></rect><rect x="14" y="5" width="4" height="14"></rect>`
+        : `<polygon points="6,4 20,12 6,20"></polygon>`;
+    }
+
+    function updatePlayerTime() {
+      const v = findVideoById(state.activeVideoId);
+      if (!v) return;
+      const cur = Math.round((state.progressPct / 100) * v.totalSec);
+      document.getElementById("scrubberFill").style.width = `${state.progressPct}%`;
+      document.getElementById("playerTime").textContent = `${formatTime(cur)} / ${v.duration}`;
+      renderPlayerCaptions();
+    }
+
+    function renderWatchMeta() {
+      const v = findVideoById(state.activeVideoId);
+      if (!v) return;
+      const ch = ensureChannel(v);
+      const pv = document.getElementById("playerVisual");
+      const pControls = document.getElementById("playerControls");
+      if (v.embedUrl && v.video_id && v.video_id.length === 11) {
+        if (pControls) pControls.style.display = "none";
+        const mode = state.settings.translationMode;
+        const ccParams = mode === "ar_sub" || mode === "bilingual"
+          ? "&cc_load_policy=1&cc_lang_pref=ar&hl=ar"
+          : (mode === "en_sub" ? "&cc_load_policy=1&cc_lang_pref=en&hl=en" : "");
+        pv.innerHTML = `<iframe src="${v.embedUrl}?autoplay=1&rel=0&playsinline=1&fs=1${ccParams}" style="width:100%;height:100%;border:0;" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen></iframe>`;
+      } else {
+        if (pControls) pControls.style.display = "flex";
+        pv.innerHTML = artSvg(v.art, v.id);
+      }
+      if (v.video_id && v.video_id.length === 11 && location.protocol.startsWith("http")) {
+        fetch(`/api/captions?video_id=${encodeURIComponent(v.video_id)}&lang=ar&q=${encodeURIComponent((v.title || "") + ". " + (v.desc || "").slice(0, 220))}`)
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            if (data && Array.isArray(data.cues) && data.cues.length) {
+              CAPTIONS_BY_VIDEO[v.id] = data.cues;
+              renderPlayerCaptions();
+            }
+          }).catch(() => {});
+      }
+      document.getElementById("watchCategoryLabel").textContent = v.badge || "Featured";
+      document.getElementById("watchTitle").textContent = v.title;
+      document.getElementById("watchAvatar").textContent = ch.initials;
+      document.getElementById("watchChannel").textContent = ch.name;
+      document.getElementById("watchSubscribers").textContent = ch.subs;
+      document.getElementById("watchDescText").textContent = v.desc;
+      const subBtn = document.getElementById("watchSubscribeBtn");
+      subBtn.textContent = ch.subscribed ? "Subscribed" : "Subscribe";
+      subBtn.classList.toggle("subscribed", ch.subscribed);
+      const isLiked = state.likedIds.has(v.id);
+      document.getElementById("watchLikeBtn").classList.toggle("active", isLiked);
+      const baseLikes = typeof v.likes === "number" && v.likes >= 2 ? v.likes : 0;
+      document.getElementById("watchLikeCount").textContent = baseLikes ? formatLikes(baseLikes + (isLiked ? 1 : 0)) : (isLiked ? "Liked" : "Like");
+      const isSaved = state.savedIds.has(v.id);
+      document.getElementById("watchSaveBtn").classList.toggle("active", isSaved);
+      document.getElementById("watchSaveLabel").textContent = isSaved ? "Saved" : "Watch Later";
+
+      const refs = document.getElementById("watchRefs");
+      refs.innerHTML = `<button class="ref-pill" data-q="${v.repo}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span>${v.repo}</span></button><button class="ref-pill" data-q="${ch.name}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>${v.post}</span></button>`;
+      refs.querySelectorAll(".ref-pill").forEach(pill => {
+        pill.addEventListener("click", () => {
+          closeWatch(); state.search = pill.dataset.q.split(" ")[0];
+          document.getElementById("searchInput").value = state.search;
+          document.getElementById("searchClear").classList.add("visible");
+          renderAll();
+        });
+      });
+
+      const upnext = document.getElementById("upnextList");
+      upnext.innerHTML = "";
+      VIDEOS.filter(item => item.id !== v.id).slice(0, 6).forEach(item => {
+        const uch = ensureChannel(item);
+        const row = document.createElement("div");
+        row.className = "upnext-item";
+        const thumbHtml = item.thumbnail
+          ? `<img class="thumb-art" src="${item.thumbnail}" alt="" loading="lazy" style="object-fit:cover;">`
+          : artSvg(item.art, item.id);
+        row.innerHTML = `<div class="upnext-thumb">${thumbHtml}<span class="thumb-duration">${item.duration}</span></div><div class="upnext-info"><h4>${item.title}</h4><p>${uch.name}</p><p>${item.views} · ${item.age}</p></div>`;
+        row.addEventListener("click", () => openWatch(item.id));
+        upnext.appendChild(row);
+      });
+      updatePlayerTime();
+    }
+
+    function renderTranslationPreview() {
+      const box = document.getElementById("transPreviewBox");
+      if (!box) return;
+      const m = state.settings.translationMode;
+      const d = state.settings.dubTrack || "original";
+      box.style.setProperty("--sub-size", state.settings.subSize + "px");
+      const dubBadge = d === "ar_dub" ? `<div class="dub-pill">AR Voice Dub · ${state.settings.dubVoice === "studio" ? "Studio" : "Crisp"} (Ducking ${state.settings.ducking}%)</div>`
+        : d === "en_dub" ? `<div class="dub-pill">EN Voice Dub · Global (Ducking ${state.settings.ducking}%)</div>` : "";
+      if (m === "off") box.innerHTML = `<span class="trans-preview-tag">Original Source</span>${dubBadge}<div class="caption-line en">我们来看一下多文件代码仓库的实时推理速度。</div>`;
+      else if (m === "en_sub") box.innerHTML = `<span class="trans-preview-tag">English Translation · ${state.settings.subSize}px</span>${dubBadge}<div class="caption-line en">Let's look at real-time multi-file repository reasoning speed.</div>`;
+      else if (m === "ar_sub") box.innerHTML = `<span class="trans-preview-tag">Arabic Translation · ${state.settings.subSize}px</span>${dubBadge}<div class="caption-line ar">لنلقِ نظرة على سرعة الاستنتاج الفوري عبر مستودعات متعددة الملفات.</div>`;
+      else box.innerHTML = `<span class="trans-preview-tag">Bilingual (EN + AR) · ${state.settings.subSize}px</span>${dubBadge}<div class="caption-line ar">لنلقِ نظرة على سرعة الاستنتاج الفوري عبر مستودعات متعددة الملفات.</div><div class="caption-line en">Let's look at real-time multi-file repository reasoning speed.</div>`;
+    }
+
+    function renderChannelsManage() {
+      const list = document.getElementById("channelsManageList");
+      if (!list) return;
+      list.innerHTML = "";
+      CHANNELS.forEach(ch => {
+        const row = document.createElement("div");
+        row.className = "channel-manage-row";
+        row.innerHTML = `<div class="channel-manage-left"><span class="sub-avatar">${ch.initials}</span><div><div style="font-size:13.5px;font-weight:600;color:#ffffff;">${ch.name}</div><div style="font-size:11.5px;color:var(--text-muted);">${ch.subs}</div></div></div><div class="channel-manage-actions"><select class="mini-select" data-ch-lang="${ch.id}"><option value="global" ${(ch.langPref || "global") === "global" ? "selected" : ""}>Global Translation</option><option value="en_sub" ${ch.langPref === "en_sub" ? "selected" : ""}>Force EN Subtitles</option><option value="ar_sub" ${ch.langPref === "ar_sub" ? "selected" : ""}>Force AR Subtitles</option><option value="off" ${ch.langPref === "off" ? "selected" : ""}>Original Only</option></select><button class="subscribe-btn ${ch.subscribed ? "subscribed" : ""}" data-ch-sub="${ch.id}">${ch.subscribed ? "Subscribed" : "Subscribe"}</button></div>`;
+        row.querySelector(`[data-ch-lang="${ch.id}"]`).addEventListener("change", (e) => { ch.langPref = e.target.value; showToast(`Updated translation preference for ${ch.name}`); });
+        row.querySelector(`[data-ch-sub="${ch.id}"]`).addEventListener("click", () => { ch.subscribed = !ch.subscribed; persistToggleSub(ch.id); renderChannelsManage(); renderSidebarChannels(); showToast(ch.subscribed ? `Subscribed to ${ch.name}` : `Muted ${ch.name}`); });
+        list.appendChild(row);
+      });
+    }
+
+    function renderSettings() {
+      const s = state.settings;
+      document.querySelectorAll(".settings-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.stab === state.settingsTab));
+      document.querySelectorAll(".settings-panel").forEach(panel => panel.classList.toggle("active", panel.id === `panel-${state.settingsTab}`));
+      document.querySelectorAll(".seg-group[data-setting]").forEach(group => {
+        const key = group.dataset.setting;
+        group.querySelectorAll(".seg-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.val === String(s[key])));
+      });
+      document.querySelectorAll(".switch[data-toggle]").forEach(sw => sw.classList.toggle("on", Boolean(s[sw.dataset.toggle])));
+      const duckRange = document.getElementById("duckingRange"), duckVal = document.getElementById("duckingVal");
+      if (duckRange && duckVal) { duckRange.value = s.ducking; duckVal.textContent = `${s.ducking}%`; }
+      renderTranslationPreview(); renderChannelsManage();
+    }
+
+    function speakDubCue(line, dub) {
+      if (!window.speechSynthesis || dub === "original" || !line) return;
+      try {
+        window.speechSynthesis.cancel();
+        const text = dub === "ar_dub" ? (line.ar || line.en) : (line.en || line.orig);
+        if (!text) return;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = dub === "ar_dub" ? "ar-SA" : "en-US";
+        u.rate = 1.05;
+        u.onend = () => {
+          if (!state.activeVideoId || state.settings.dubTrack !== dub) return;
+          const list = CAPTIONS_BY_VIDEO[state.activeVideoId] || [];
+          if (state.activeCueIndex + 1 < list.length) {
+            state.activeCueIndex += 1;
+            renderPlayerCaptions(true);
+          }
+        };
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function renderPlayerCaptions(speakIfDub = false) {
+      const bar = document.getElementById("translationBar");
+      const box = document.getElementById("playerCaptions");
+      const counterEl = document.getElementById("cueCounter");
+      const ccBtn = document.getElementById("playerCCBtn");
+      const dubBtn = document.getElementById("playerDubBtn");
+      const speedEl = document.getElementById("playerSpeedLabel");
+      if (!box || !state.activeVideoId) return;
+      const v = findVideoById(state.activeVideoId);
+      const ch = v ? ensureChannel(v) : null;
+      const effectiveMode = (ch && ch.langPref && ch.langPref !== "global") ? ch.langPref : state.settings.translationMode;
+      box.style.setProperty("--sub-size", state.settings.subSize + "px");
+      if (speedEl) speedEl.textContent = state.settings.speed === "1x" ? "1.0x" : state.settings.speed;
+      const pairList = CAPTIONS_BY_VIDEO[state.activeVideoId] || [
+        { orig: v ? v.title : "", en: v ? v.title : "Loading live translation...", ar: "جاري تحميل الترجمة الفورية للفيديو..." }
+      ];
+      if (state.activeCueIndex >= pairList.length) state.activeCueIndex = 0;
+      if (state.activeCueIndex < 0) state.activeCueIndex = pairList.length - 1;
+      if (counterEl) counterEl.textContent = `${state.activeCueIndex + 1} / ${pairList.length}`;
+      const line = pairList[state.activeCueIndex];
+      const dub = state.settings.dubTrack || "original";
+      const dubPill = dub === "ar_dub" ? `<div class="dub-pill">AR Voice Dub</div>` : dub === "en_dub" ? `<div class="dub-pill">EN Voice Dub</div>` : "";
+      dubBtn.textContent = dub === "ar_dub" ? "Audio · AR Dub" : dub === "en_dub" ? "Audio · EN Dub" : "Audio · Orig";
+      dubBtn.classList.toggle("active", dub !== "original");
+
+      const vOverlay = document.getElementById("videoSubOverlay");
+      if (vOverlay) {
+        if (effectiveMode === "off") {
+          vOverlay.style.display = "none";
+          vOverlay.textContent = "";
+        } else {
+          vOverlay.style.display = "block";
+          vOverlay.style.direction = effectiveMode === "en_sub" ? "ltr" : "rtl";
+          vOverlay.textContent = effectiveMode === "en_sub" ? line.en : line.ar;
+        }
+      }
+      if (bar) bar.classList.add("visible");
+      if (effectiveMode === "off") {
+        box.innerHTML = dubPill || `<div class="caption-line en" style="color:var(--text-muted);font-size:12.5px;">Subtitles hidden · click CC to enable Arabic or English translation.</div>`;
+        ccBtn.textContent = "CC · Off"; ccBtn.classList.remove("active");
+      } else if (effectiveMode === "en_sub") {
+        box.innerHTML = `${dubPill}<div class="caption-line en" style="color:#ffffff;">${line.en}</div>`;
+        ccBtn.textContent = "CC · EN"; ccBtn.classList.add("active");
+      } else if (effectiveMode === "ar_sub") {
+        box.innerHTML = `${dubPill}<div class="caption-line ar">${line.ar}</div>`;
+        ccBtn.textContent = "CC · AR"; ccBtn.classList.add("active");
+      } else {
+        box.innerHTML = `${dubPill}<div class="caption-line ar">${line.ar}</div><div class="caption-line en">${line.en}</div>`;
+        ccBtn.textContent = "CC · EN+AR"; ccBtn.classList.add("active");
+      }
+      const drawer = document.getElementById("transcriptDrawer");
+      if (drawer) {
+        drawer.classList.toggle("open", state.transcriptOpen);
+        if (state.transcriptOpen) {
+          drawer.innerHTML = pairList.map((item, i) => `
+            <div class="transcript-item ${i === state.activeCueIndex ? "active" : ""}" data-cue-idx="${i}">
+              ${effectiveMode === "en_sub" ? item.en : (item.ar || item.en)}
+            </div>`).join("");
+          drawer.querySelectorAll(".transcript-item").forEach(el => {
+            el.addEventListener("click", () => {
+              state.activeCueIndex = Number(el.dataset.cueIdx);
+              renderPlayerCaptions(true);
+            });
+          });
+        }
+      }
+      if (speakIfDub && dub !== "original") speakDubCue(line, dub);
+    }
+
+    function renderAll() {
+      const isSettings = state.view === "settings";
+      document.getElementById("feedSection").style.display = isSettings ? "none" : "block";
+      document.getElementById("settingsView").classList.toggle("open", isSettings);
+      document.getElementById("settingsShortcut").classList.toggle("active", isSettings);
+      renderSidebarChannels();
+      if (isSettings) renderSettings();
+      else { renderChips(); renderFeed(); }
+    }
+
+    document.getElementById("menuToggle").addEventListener("click", () => {
+      if (window.innerWidth <= 960) document.body.classList.toggle("mobile-sidebar-open");
+      else document.body.classList.toggle("sidebar-collapsed");
+    });
+    function toggleFullscreen() {
+      const box = document.getElementById("playerBox");
+      if (!box) return;
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fsEl) {
+        if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
+        else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    async function runRemoteSearch(query) {
+      const q = (query || "").trim();
+      if (!q) {
+        state.searchResults = null;
+        state.searching = false;
+        renderFeed();
+        return;
+      }
+      if (!location.protocol.startsWith("http")) { renderFeed(); return; }
+      state.searching = true;
+      state.displayLimit = 24;
+      renderFeed();
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.videos)) {
+            data.videos.forEach(v => ensureChannel(v));
+            state.searchResults = data.videos.map(v => ({ ...v, art: "wave" }));
+          }
+        }
+      } catch (e) {}
+      state.searching = false;
+      renderFeed();
+    }
+
+    let searchDebounce = null;
+    document.getElementById("brandHome").addEventListener("click", (e) => {
+      e.preventDefault(); if (state.activeVideoId) closeWatch();
+      const alreadyHome = state.view === "home" && !state.channelFilter && !state.searchResults;
+      state.view = "home"; state.category = "all"; state.channelFilter = null; state.search = ""; state.searchResults = null; state.displayLimit = 24;
+      document.getElementById("searchInput").value = "";
+      document.getElementById("searchClear").classList.remove("visible");
+      syncNavActive();
+      if (alreadyHome) loadLiveFeed(true);
+      else renderAll();
+    });
+    document.querySelectorAll(".sidebar .nav-item[data-view]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (state.activeVideoId) closeWatch();
+        state.searchResults = null;
+        state.displayLimit = 24;
+        if (btn.dataset.view === "home" && state.view === "home" && !state.channelFilter) {
+          loadLiveFeed(true);
+        }
+        state.view = btn.dataset.view; state.channelFilter = null; syncNavActive(); renderAll(); document.body.classList.remove("mobile-sidebar-open");
+      });
+    });
+    document.getElementById("refreshFeedBtn").addEventListener("click", () => {
+      state.searchResults = null;
+      state.displayLimit = 24;
+      loadLiveFeed(true);
+    });
+    document.getElementById("loadMoreBtn").addEventListener("click", () => {
+      state.displayLimit += 24;
+      renderFeed();
+    });
+    document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
+    document.getElementById("playerFsFloat").addEventListener("click", (e) => { e.stopPropagation(); toggleFullscreen(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state.activeVideoId && !document.fullscreenElement) closeWatch();
+      if ((e.key === "f" || e.key === "F") && state.activeVideoId && !["INPUT", "TEXTAREA"].includes((document.activeElement || {}).tagName)) {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+    });
+    document.getElementById("prevCueBtn").addEventListener("click", () => { state.activeCueIndex -= 1; renderPlayerCaptions(true); });
+    document.getElementById("nextCueBtn").addEventListener("click", () => { state.activeCueIndex += 1; renderPlayerCaptions(true); });
+    const searchInput = document.getElementById("searchInput"), searchClear = document.getElementById("searchClear");
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      searchClear.classList.toggle("visible", Boolean(state.search));
+      clearTimeout(searchDebounce);
+      if (!state.search.trim()) {
+        state.searchResults = null;
+        renderFeed();
+        return;
+      }
+      renderFeed();
+      if (state.search.trim().length >= 2) {
+        searchDebounce = setTimeout(() => runRemoteSearch(state.search), 550);
+      }
+    });
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        clearTimeout(searchDebounce);
+        runRemoteSearch(searchInput.value);
+      }
+    });
+    searchClear.addEventListener("click", () => {
+      clearTimeout(searchDebounce);
+      state.search = ""; state.searchResults = null; state.searching = false;
+      searchInput.value = ""; searchClear.classList.remove("visible"); renderFeed(); searchInput.focus();
+    });
+    document.getElementById("searchSubmit").addEventListener("click", () => {
+      clearTimeout(searchDebounce);
+      runRemoteSearch(searchInput.value);
+    });
+    document.getElementById("watchLaterShortcut").addEventListener("click", () => { if (state.activeVideoId) closeWatch(); state.view = "saved"; state.channelFilter = null; syncNavActive(); renderAll(); });
+    document.getElementById("trendingShortcut").addEventListener("click", () => { if (state.activeVideoId) closeWatch(); state.view = "trending"; state.channelFilter = null; syncNavActive(); renderAll(); });
+    document.getElementById("closeWatchBtn").addEventListener("click", closeWatch);
+    document.getElementById("playToggle").addEventListener("click", () => { state.playing = !state.playing; updatePlayIcon(); });
+    document.getElementById("scrubber").addEventListener("click", (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      state.progressPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      updatePlayerTime();
+    });
+    async function persistToggleSub(channelId) {
+      if (location.protocol.startsWith("http")) {
+        try {
+          await fetch("/api/subscriptions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "toggle", channel_id: channelId })
+          });
+        } catch (e) {}
+      }
+    }
+
+    async function persistAddChannel(rawQuery) {
+      const clean = rawQuery.trim();
+      if (!clean) return;
+      if (location.protocol.startsWith("http")) {
+        showToast("Resolving YouTube channel...");
+        try {
+          const res = await fetch("/api/subscriptions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "add", query: clean })
+          });
+          const data = await res.json();
+          if (!res.ok) { showToast(data.error || "Could not add channel"); return; }
+          if (data.channel) {
+            const c = data.channel;
+            const ch = { id: c.id, name: c.name, initials: c.initials, subs: c.subs, subscribed: true, langPref: c.lang_pref || "global" };
+            CHANNELS.push(ch);
+            channelMap[ch.id] = ch;
+            renderAll();
+            showToast(`Subscribed to ${ch.name}`);
+            setTimeout(loadLiveFeed, 1200);
+          }
+          return;
+        } catch (e) {}
+      }
+      const name = clean.replace(/^@/, ""), id = name.toLowerCase().replace(/[^a-z0-9]+/g, "") || "ch" + Date.now();
+      if (channelMap[id]) { showToast("Channel already tracked"); return; }
+      const ch = { id, name, initials: name.slice(0, 2).toUpperCase(), subs: "Subscribed channel", subscribed: true, langPref: "global" };
+      CHANNELS.push(ch); channelMap[id] = ch; renderAll(); showToast(`Subscribed to ${name}`);
+    }
+
+    document.getElementById("watchSubscribeBtn").addEventListener("click", () => {
+      const v = findVideoById(state.activeVideoId); if (!v) return;
+      const ch = ensureChannel(v);
+      const inList = CHANNELS.some(c => c.id === ch.id);
+      if (!inList && ch.id.startsWith("UC")) {
+        persistAddChannel(ch.id);
+        ch.subscribed = true;
+      } else {
+        ch.subscribed = !ch.subscribed;
+        if (!inList) CHANNELS.push(ch);
+        persistToggleSub(ch.id);
+        showToast(ch.subscribed ? `Subscribed to ${ch.name}` : `Unsubscribed from ${ch.name}`);
+      }
+      renderWatchMeta(); renderFeed();
+    });
+    document.getElementById("playerBox").addEventListener("dblclick", toggleFullscreen);
+    document.getElementById("transcriptToggleBtn").addEventListener("click", () => {
+      state.transcriptOpen = !state.transcriptOpen;
+      document.getElementById("transcriptToggleBtn").classList.toggle("active", state.transcriptOpen);
+      renderPlayerCaptions(false);
+    });
+    document.getElementById("quickSubBtn").addEventListener("click", () => {
+      const inp = document.getElementById("quickSubInput");
+      persistAddChannel(inp.value);
+      inp.value = "";
+    });
+    document.getElementById("watchLikeBtn").addEventListener("click", () => {
+      if (!state.activeVideoId) return;
+      if (state.likedIds.has(state.activeVideoId)) state.likedIds.delete(state.activeVideoId); else state.likedIds.add(state.activeVideoId);
+      renderWatchMeta();
+    });
+    document.getElementById("watchSaveBtn").addEventListener("click", () => { if (state.activeVideoId) toggleSaved(state.activeVideoId); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.activeVideoId) closeWatch(); });
+
+    document.getElementById("settingsShortcut").addEventListener("click", () => {
+      if (state.activeVideoId) closeWatch();
+      state.view = state.view === "settings" ? "home" : "settings"; state.channelFilter = null; syncNavActive(); renderAll();
+    });
+    document.querySelectorAll(".settings-tab").forEach(tab => {
+      tab.addEventListener("click", () => { state.settingsTab = tab.dataset.stab; renderSettings(); });
+    });
+    document.querySelectorAll(".seg-group[data-setting]").forEach(group => {
+      const key = group.dataset.setting;
+      group.querySelectorAll(".seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => { state.settings[key] = btn.dataset.val; saveSettings(); renderSettings(); showToast("Preference updated"); });
+      });
+    });
+    document.querySelectorAll(".switch[data-toggle]").forEach(sw => {
+      sw.addEventListener("click", () => { const key = sw.dataset.toggle; state.settings[key] = !state.settings[key]; saveSettings(); renderSettings(); });
+    });
+    document.getElementById("duckingRange").addEventListener("input", (e) => {
+      state.settings.ducking = Number(e.target.value); saveSettings();
+      document.getElementById("duckingVal").textContent = `${state.settings.ducking}%`; renderTranslationPreview();
+    });
+    document.getElementById("addChannelBtn").addEventListener("click", () => {
+      const input = document.getElementById("newChannelInput");
+      persistAddChannel(input.value);
+      input.value = "";
+    });
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => { state.historyIds = []; showToast("Watch history cleared"); });
+    document.getElementById("resetSettingsBtn").addEventListener("click", () => { state.settings = { ...DEFAULT_SETTINGS }; saveSettings(); renderSettings(); showToast("Settings reset to defaults"); });
+    document.getElementById("playerCCBtn").addEventListener("click", () => {
+      const order = ["bilingual", "en_sub", "ar_sub", "off"];
+      state.settings.translationMode = order[(order.indexOf(state.settings.translationMode) + 1) % order.length];
+      saveSettings(); renderPlayerCaptions();
+      showToast({ bilingual: "EN + AR Subtitles", en_sub: "English Subtitles", ar_sub: "Arabic Subtitles", off: "Subtitles off" }[state.settings.translationMode]);
+    });
+    document.getElementById("playerDubBtn").addEventListener("click", () => {
+      const order = ["original", "en_dub", "ar_dub"];
+      state.settings.dubTrack = order[(order.indexOf(state.settings.dubTrack || "original") + 1) % order.length];
+      saveSettings(); renderPlayerCaptions(true);
+      showToast({ original: "Original Audio", en_dub: "English AI Voice Dub", ar_dub: "Arabic AI Voice Dub" }[state.settings.dubTrack]);
+    });
+
+    async function loadLiveFeed(manualRefresh = false) {
+      if (!location.protocol.startsWith("http")) return;
+      if (manualRefresh) {
+        state.feedLoaded = false;
+        state.refreshSeed += 1;
+        renderFeed();
+      }
+      try {
+        const url = manualRefresh ? `/api/feed?refresh=1&seed=${state.refreshSeed}` : "/api/feed";
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.channels) && data.channels.length) {
+          CHANNELS.length = 0;
+          data.channels.forEach(c => {
+            const ch = {
+              id: c.id,
+              name: c.name,
+              initials: c.initials || c.name.slice(0, 2).toUpperCase(),
+              subs: c.subs || "AI Creator",
+              subscribed: Boolean(c.subscribed),
+              langPref: c.lang_pref || "global"
+            };
+            CHANNELS.push(ch);
+            channelMap[ch.id] = ch;
+          });
+        }
+        if (Array.isArray(data.videos) && data.videos.length) {
+          VIDEOS.length = 0;
+          data.videos.forEach(v => {
+            if (!channelMap[v.channelId]) {
+              channelMap[v.channelId] = { id: v.channelId, name: v.channelName || "Discovery", initials: (v.channelName || "AI").slice(0, 2).toUpperCase(), subs: "Discovered", subscribed: false, langPref: "global" };
+            }
+            VIDEOS.push({ ...v, art: "wave" });
+          });
+        }
+        state.feedLoaded = true;
+        renderAll();
+      } catch (e) {
+        state.feedLoaded = true;
+        renderAll();
+      }
+    }
+
+    renderAll();
+    const urlWatch = new URLSearchParams(location.search).get("watch");
+    if (urlWatch && findVideoById(urlWatch)) openWatch(urlWatch);
+    loadLiveFeed().then(() => {
+      if (urlWatch && !state.activeVideoId && findVideoById(urlWatch)) openWatch(urlWatch);
+    });
+  </script>
+</body>
+</html>

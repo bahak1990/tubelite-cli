@@ -1,6 +1,7 @@
 import unittest
 
 from tubelite.rss import build_feed_url, parse_feed_xml
+from tubelite.sources import classify_tags, extract_github_repo
 
 SAMPLE_ATOM = """<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
@@ -34,6 +35,21 @@ class TestRSS(unittest.TestCase):
             entries[0].embed_url,
             "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
         )
+
+    def test_extract_github_repo(self) -> None:
+        desc = "Code here: https://github.com/karpathy/llm.c.git and notes."
+        self.assertEqual(extract_github_repo(desc), "karpathy/llm.c.git")
+        self.assertEqual(extract_github_repo("no repo here"), "")
+
+    def test_classify_tags(self) -> None:
+        primary, tags = classify_tags(
+            "Qwen3 Open-Source Benchmark",
+            "Check https://github.com/QwenLM/Qwen3 for weights",
+            "models",
+        )
+        self.assertEqual(primary, "github")
+        self.assertIn("models", tags)
+        self.assertIn("github", tags)
 
 
 if __name__ == "__main__":

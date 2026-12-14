@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tubelite-cli"
-version = "0.1.0"
-description = "Lightweight, privacy-first YouTube RSS feed tracker and distraction-free launcher."
+version = "0.4.0"
+description = "TubeWork — Privacy-first AI YouTube feed, auto-discovery trends, and local pure-black viewer."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -13,3 +13,7 @@ authors = [{name = "bahak1990"}]
 
 [project.scripts]
 tubelite = "tubelite.cli:main"
+tubework = "tubelite.cli:main"
+
+[tool.setuptools.package-data]
+tubelite = ["web/*.html"]

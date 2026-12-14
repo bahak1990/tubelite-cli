@@ -1,49 +1,117 @@
-# TubeLite CLI
+# TubeWork (`tubelite-cli`)
 
-Lightweight, privacy-first YouTube RSS feed tracker, metadata parser, and distraction-free local launcher.
+**A lightweight, pure-black (`#000000`) AI & GitHub video workspace with live YouTube search, real-time Arabic & English subtitles, voice dubbing, and zero-login local subscriptions.**
 
-TubeLite lets you follow YouTube channels without an account, algorithmic recommendations, or tracking cookies by reading standard YouTube Atom/RSS feeds directly from the terminal.
+*منصة فيديو خفيفة باللون الأسود الخالص (`#000000`) مخصصة لمجتمع الذكاء الاصطناعي ومشاريع GitHub، مع بحث مباشر في يوتيوب، وترجمة عربية فورية، ودبلجة صوتية، واشتراكات محلية بدون تسجيل دخول.*
 
-## Features
+---
 
-- **Zero-API-Key Channel Tracking**: Fetch latest uploads from any YouTube channel via public Atom feeds.
-- **Distraction-Free Playback**: Generate clean `youtube-nocookie.com` embed links or open videos directly in your local player.
-- **Structured Export**: Export channel feeds to JSON or Markdown reading lists.
-- **Zero External Dependencies**: Built purely on the Python 3 standard library.
+## Why TubeWork? | لماذا TubeWork؟
 
-## Installation
+AI engineers, researchers, and builders often waste time navigating algorithmic clutter, Shorts noise, and scattered channels—and Arabic-speaking learners face an extra barrier when high-signal technical talks lack accessible Arabic subtitles. **TubeWork** solves this as a zero-API-key, local-first desktop & web workspace built in pure Python + vanilla HTML/JS.
 
+صُمّم **TubeWork** ليكون بيئة مشاهدة وبحث مركّزة للمطورين والمهتمين بالذكاء الاصطناعي ومشاريع GitHub، بعيداً عن ضوضاء المقاطع القصيرة والتوصيات العشوائية، مع أولوية كاملة للغة العربية عبر الترجمة الفورية والنص الكامل والدبلجة الصوتية.
+
+---
+
+## Screenshots | صور من داخل التطبيق
+
+### Home Feed & Pure Black Workspace | الشاشة الرئيسية والواجهة الداكنة
+![TubeWork Home Feed](docs/screenshots/home-feed.png)
+
+### Watch View with Floating Arabic Subtitles & Full Script | شاشة المشاهدة والترجمة العربية العائمة
+![TubeWork Watch View with Arabic Subtitles](docs/screenshots/watch-arabic.png)
+
+---
+
+## Key Features | المميزات الرئيسية
+
+- **Pure `#000000` Distraction-Free UI**: High-contrast `#FFFFFF` active states, clean 2-column watch layout, and zero ads or Shorts clutter.
+- **Arabic-First Live Subtitles & Voice Dubbing**:
+  - Floating non-blocking Arabic subtitle overlay directly on the video (`#videoSubOverlay` with `pointer-events: none`).
+  - **`النص الكامل`** (Full Arabic Script drawer) with `‹`/`›` cue stepping and **`Audio · AR Dub`** / **`EN Dub`** via Web Speech API.
+- **Real-Time YouTube Search (`/api/search`)**: Search any model, paper, or GitHub repository across YouTube without API keys.
+- **Curated AI Channels + Rotating Discovery**: Combines 10 curated channels (Andrej Karpathy, 3Blue1Brown, Anthropic, Hugging Face, Yannic Kilcher, Two Minute Papers, Fireship, Matthew Berman, AI Explained, bycloud) with Hacker News (`25+` pts), Reddit (`r/LocalLLaMA`, `40+` score), and rotating AI discovery.
+- **Zero-Login Local Subscriptions**: Manage channels locally in `~/.tubework/subscriptions.json` via `@handle` or `UC...` channel ID.
+- **Fullscreen & Audio Control**: Dedicated floating `⛶` button, top-bar `⛶ Fullscreen`, `F` keyboard shortcut (preserving Arabic subtitles in fullscreen), and automatic audio stop when returning home.
+- **Desktop App Packaging**: Silent Windows launcher (`TubeWork.vbs`) and standalone `.exe` builder (`build_exe.bat`).
+
+---
+
+## Engineering Deep Dive | التحديات التقنية والحلول الهندسية
+
+1. **Bypassing Web Caption Blocking (`tubelite/captions.py`)**:
+   - Standard YouTube web `captionTracks` `baseUrl` endpoints frequently return `0` bytes without a browser PO Token.
+   - **Solution**: TubeWork extracts `INNERTUBE_API_KEY` from the watch page, queries YouTube's `ANDROID` Innertube `/youtubei/v1/player` endpoint (`clientVersion: "20.10.38"`), parses XML `format=3` (`<p t="..." d="...">`), and accelerates Arabic rendering via `tlang=ar` with single-request `translate_batch()` fallback.
+2. **Zero-API-Key Live Search & Quality Filtering (`tubelite/search.py`)**:
+   - Parses `ytInitialData` `videoRenderer` objects using `sp=EgIQAQ%253D%253D` (video-only filter), explicitly stripping `#shorts` and clips under 55 seconds.
+   - Rotating 6-query AI & GitHub discovery seeds refresh the home feed on demand (`/api/feed?refresh=1&seed=...`).
+3. **Instant Startup via Stale-While-Revalidate Cache (`tubelite/server.py`)**:
+   - Persists feed snapshots in `~/.tubework/feed_cache.json` so the UI renders immediately while refreshing feeds concurrently in the background.
+   - Includes automatic port fallback (`8765+`) and `Cache-Control: no-store` on HTML responses.
+
+---
+
+## Development Stages & Chronology | مراحل التطوير والتسلسل الزمني
+
+| Version | Milestone | Key Deliverables |
+| :--- | :--- | :--- |
+| **`v0.1.0`** | **Core CLI & RSS Foundation** | Lightweight Python CLI and concurrent Atom/RSS aggregator (`rss.py`, `sources.py`). |
+| **`v0.2.0`** | **Pure Black Web UI & Launcher** | `#000000` single-page interface (`web/index.html`), `py -m tubelite serve`, `TubeWork.bat`. |
+| **`v0.3.1`** | **Cache, Dubbing & Quality Gates** | `~/.tubework/feed_cache.json`, `النص الكامل` drawer, Web Speech API dubbing, HN/Reddit thresholds, local subscriptions. |
+| **`v0.3.2`** | **Floating Subtitles & Batch Speed** | Non-blocking `#videoSubOverlay`, batch Arabic translation, port fallback, `no-store` headers. |
+| **`v0.4.0`** | **Live Search, Innertube & Desktop App** | `/api/search`, rotating AI discovery, `Load more`, `F` fullscreen, Android Innertube caption fix, `TubeWork.vbs`, `build_exe.bat`. |
+
+See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
+
+---
+
+## Quick Start | خطوات التشغيل السريع
+
+### Option 1: Windows Desktop App
+1. Double-click **`TubeWork.vbs`** (runs silently with no console window) or **`TubeWork.bat`**.
+2. To build a standalone single-file executable, run **`build_exe.bat`** (outputs `dist/TubeWork.exe`).
+
+### Option 2: Python CLI
 ```bash
-git clone https://github.com/bahak1990/tubelite-cli.git
 cd tubelite-cli
-pip install -e .
+py -m pip install -e . --no-deps
+py -m tubelite serve
 ```
+Open `http://127.0.0.1:8765` (automatically selects the next free port if busy).
 
-## Quick Start
-
+### Running Tests | تشغيل الاختبارات
 ```bash
-# Fetch the 5 latest videos from a YouTube channel ID
-python -m tubelite fetch UC_x5XG1OV2P6uZZ5FSM9Ttw --limit 5
-
-# Export feed as Markdown
-python -m tubelite fetch UC_x5XG1OV2P6uZZ5FSM9Ttw --format markdown > feed.md
+py -m unittest discover -s tests -v
 ```
 
-## Roadmap
+### Keyboard Shortcuts | اختصارات لوحة المفاتيح
+- **`F`**: Toggle Fullscreen (keeps Arabic subtitle overlay visible)
+- **`Esc`**: Close video player & stop background audio
 
-- [ ] Local HTML5 distraction-free web viewer (`tubelite serve`)
-- [ ] OPML import/export for subscription lists
-- [ ] Subtitle/transcript extraction and local search index
-- [ ] Automated CI release pipeline
+---
 
-## Contributing
+## Architecture | هيكلة المشروع
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
-
-## Security
-
-Please see [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
-
-## License
-
-MIT License — see [LICENSE](LICENSE) for details.
+```text
+TubeWork/
+├── TubeWork.bat              # Windows console launcher
+├── TubeWork.vbs              # Silent Windows desktop app launcher
+├── build_exe.bat             # PyInstaller standalone .exe builder
+└── tubelite-cli/
+    ├── README.md
+    ├── CHANGELOG.md          # Chronological version history (v0.1.0 -> v0.4.0)
+    ├── docs/
+    │   └── screenshots/      # Real 1440x900 in-app UI captures
+    ├── pyproject.toml
+    ├── tests/
+    └── tubelite/
+        ├── __main__.py       # `py -m tubelite serve` entry point
+        ├── server.py         # Local HTTP server, disk cache & /api/* endpoints
+        ├── search.py         # Live YouTube search & rotating AI discovery
+        ├── captions.py       # Android Innertube & batch Arabic/English captions
+        ├── sources.py        # Curated channels & ~/.tubework/subscriptions.json
+        ├── trends.py         # Hacker News & Reddit quality-gated trend hunter
+        ├── rss.py            # Fast concurrent YouTube Atom/RSS parser
+        └── web/index.html    # Pure #000000 single-page web UI
+```
