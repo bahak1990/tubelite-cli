@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TubeWork v0.4.0</title>
+  <title>TubeWork v0.5.0</title>
   <style>
     :root {
       --bg-pure: #000000;
@@ -201,9 +201,18 @@
     .action-pill { height: 34px; padding: 0 14px; border-radius: var(--radius-pill); background: var(--bg-surface); color: var(--text-secondary); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; transition: background 0.15s ease, color 0.15s ease; }
     .action-pill:hover { background: var(--bg-hover); color: var(--text-primary); }
     .action-pill.active { background: var(--text-primary); color: #000000; font-weight: 600; }
-    .watch-desc { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--bg-elevated); font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
-    .watch-refs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .ref-pill { padding: 5px 11px; border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+    .watch-desc { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--bg-elevated); font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); }
+    .watch-desc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 10px; }
+    .watch-desc-meta .yt-ext-link { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--text-secondary); padding: 3px 9px; border-radius: var(--radius-sm); background: var(--bg-surface); text-decoration: none; }
+    .watch-desc-meta .yt-ext-link:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .watch-desc-body { white-space: pre-wrap; word-break: break-word; color: var(--text-secondary); }
+    .watch-desc-body.clamped { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .watch-desc-toggle { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--text-primary); background: none; padding: 0; }
+    .watch-desc-toggle:hover { text-decoration: underline; }
+    .watch-links-wrap { margin-top: 14px; padding-top: 12px; border-top: 1px solid #181818; }
+    .watch-links-title { font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+    .watch-refs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ref-pill { padding: 6px 11px; border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
     .ref-pill:hover { background: var(--bg-hover); }
     .upnext-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; }
     .upnext-list { display: flex; flex-direction: column; gap: 10px; }
@@ -630,12 +639,25 @@
               </svg>
               <span id="watchSaveLabel">Watch Later</span>
             </button>
+            <button class="action-pill" id="watchShareBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                <polyline points="16 6 12 2 8 6"></polyline>
+                <line x1="12" y1="2" x2="12" y2="15"></line>
+              </svg>
+              <span>Share</span>
+            </button>
           </div>
         </div>
 
         <div class="watch-desc">
-          <div id="watchDescText"></div>
-          <div class="watch-refs" id="watchRefs"></div>
+          <div class="watch-desc-meta" id="watchDescMeta"></div>
+          <div class="watch-desc-body clamped" id="watchDescText"></div>
+          <button class="watch-desc-toggle" id="watchDescToggle" style="display:none;">Show more</button>
+          <div class="watch-links-wrap" id="watchLinksWrap" style="display:none;">
+            <div class="watch-links-title">Links &amp; Resources</div>
+            <div class="watch-refs" id="watchRefs"></div>
+          </div>
         </div>
       </div>
 
@@ -1256,8 +1278,30 @@
       document.getElementById("watchTitle").textContent = v.title;
       document.getElementById("watchAvatar").textContent = ch.initials;
       document.getElementById("watchChannel").textContent = ch.name;
-      document.getElementById("watchSubscribers").textContent = ch.subs;
-      document.getElementById("watchDescText").textContent = v.desc;
+      document.getElementById("watchSubscribers").textContent = v.subs || ch.subs || "AI & Tech Creator";
+
+      const metaEl = document.getElementById("watchDescMeta");
+      const ytUrl = v.url || `https://www.youtube.com/watch?v=${v.video_id || v.id}`;
+      const viewLabel = v.views || "YouTube";
+      const ageLabel = v.age || "Recent";
+      metaEl.innerHTML = `<span>${viewLabel} · ${ageLabel}</span>${v.badge ? `<span style="color:#a1a1a1;font-weight:500;">#${v.badge}</span>` : ""}`;
+
+      const descEl = document.getElementById("watchDescText");
+      const toggleBtn = document.getElementById("watchDescToggle");
+      const descText = (v.desc || v.title || "").trim();
+      descEl.textContent = descText;
+      descEl.classList.add("clamped");
+      if (descText.length > 220 || descText.split("\n").length > 4) {
+        toggleBtn.style.display = "inline-block";
+        toggleBtn.textContent = "Show more";
+        toggleBtn.onclick = () => {
+          const isClamped = descEl.classList.toggle("clamped");
+          toggleBtn.textContent = isClamped ? "Show more" : "Show less";
+        };
+      } else {
+        toggleBtn.style.display = "none";
+      }
+
       const subBtn = document.getElementById("watchSubscribeBtn");
       subBtn.textContent = ch.subscribed ? "Subscribed" : "Subscribe";
       subBtn.classList.toggle("subscribed", ch.subscribed);
@@ -1268,17 +1312,61 @@
       const isSaved = state.savedIds.has(v.id);
       document.getElementById("watchSaveBtn").classList.toggle("active", isSaved);
       document.getElementById("watchSaveLabel").textContent = isSaved ? "Saved" : "Watch Later";
+      const shareBtn = document.getElementById("watchShareBtn");
+      if (shareBtn) {
+        shareBtn.onclick = () => {
+          if (navigator.clipboard) navigator.clipboard.writeText(ytUrl).catch(() => {});
+          showToast("Video link copied");
+        };
+      }
 
+      const linksWrap = document.getElementById("watchLinksWrap");
       const refs = document.getElementById("watchRefs");
-      refs.innerHTML = `<button class="ref-pill" data-q="${v.repo}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span>${v.repo}</span></button><button class="ref-pill" data-q="${ch.name}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>${v.post}</span></button>`;
-      refs.querySelectorAll(".ref-pill").forEach(pill => {
-        pill.addEventListener("click", () => {
-          closeWatch(); state.search = pill.dataset.q.split(" ")[0];
-          document.getElementById("searchInput").value = state.search;
-          document.getElementById("searchClear").classList.add("visible");
-          renderAll();
+      const linkItems = [];
+      if (v.repo) linkItems.push({ url: v.repo.startsWith("http") ? v.repo : `https://github.com/${v.repo}`, label: v.repo });
+      if (Array.isArray(v.links)) {
+        v.links.forEach(lk => {
+          if (lk && lk.url && !linkItems.some(x => x.url === lk.url)) linkItems.push(lk);
         });
-      });
+      }
+      if (!linkItems.length && descText) {
+        const matches = descText.match(/https?:\/\/[^\s<>"')\]}]+/g) || [];
+        matches.slice(0, 8).forEach(u => {
+          const clean = u.replace(/[.,;:!?]+$/, "");
+          if (!linkItems.some(x => x.url === clean)) linkItems.push({ url: clean, label: clean.replace(/^https?:\/\/(www\.)?/, "").slice(0, 52) });
+        });
+      }
+      refs.innerHTML = "";
+      if (linkItems.length) {
+        linksWrap.style.display = "block";
+        linkItems.forEach(lk => {
+          const a = document.createElement("a");
+          a.className = "ref-pill";
+          a.href = lk.url;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg><span></span>`;
+          a.querySelector("span").textContent = lk.label || lk.url;
+          refs.appendChild(a);
+        });
+      } else {
+        linksWrap.style.display = "none";
+      }
+
+      if (!v._detailsLoaded && v.video_id) {
+        v._detailsLoaded = true;
+        fetch(`/api/video?video_id=${encodeURIComponent(v.video_id)}`)
+          .then(r => r.ok ? r.json() : null)
+          .then(meta => {
+            if (!meta || meta.error) return;
+            if (meta.views) v.views = meta.views;
+            if (meta.age) v.age = meta.age;
+            if (meta.subs) { v.subs = meta.subs; ch.subs = meta.subs; }
+            if (meta.desc && meta.desc.length > (v.desc || "").length) v.desc = meta.desc;
+            if (Array.isArray(meta.links) && meta.links.length) v.links = meta.links;
+            if (state.activeVideoId === v.id) renderWatchMeta();
+          }).catch(() => {});
+      }
 
       const upnext = document.getElementById("upnextList");
       upnext.innerHTML = "";

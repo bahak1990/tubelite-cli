@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tubelite-cli"
-version = "0.4.0"
+version = "0.5.0"
 description = "TubeWork — Privacy-first AI YouTube feed, auto-discovery trends, and local pure-black viewer."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,6 +14,9 @@ authors = [{name = "bahak1990"}]
 [project.scripts]
 tubelite = "tubelite.cli:main"
 tubework = "tubelite.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tubelite*"]
 
 [tool.setuptools.package-data]
 tubelite = ["web/*.html"]

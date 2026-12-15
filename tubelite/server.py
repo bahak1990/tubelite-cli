@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ import webbrowser
 
 from .captions import fetch_video_captions
 from .rss import fetch_multiple_feeds
-from .search import discover_ai_videos, search_youtube
+from .search import discover_ai_videos, fetch_video_details, search_youtube
 from .sources import (
     classify_tags,
     extract_github_repo,
@@ -30,6 +31,32 @@ FEED_CACHE_STALE_SECONDS = 300
 _FEED_LOCK = threading.Lock()
 _MEMORY_FEED: tuple[float, dict] | None = None
 _REFRESHING = False
+
+
+def _relative_age(iso_str: str) -> str:
+    if not iso_str:
+        return "Recent"
+    try:
+        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        days = max(0, (datetime.now(timezone.utc) - dt).days)
+        if days == 0:
+            return "Today"
+        if days == 1:
+            return "1 day ago"
+        if days < 7:
+            return f"{days} days ago"
+        if days < 30:
+            w = days // 7
+            return f"{w} week ago" if w == 1 else f"{w} weeks ago"
+        if days < 365:
+            m = days // 30
+            return f"{m} month ago" if m == 1 else f"{m} months ago"
+        y = days // 365
+        return f"{y} year ago" if y == 1 else f"{y} years ago"
+    except Exception:
+        return iso_str[:10]
 
 
 def _get_feed_cache_path() -> Path:
@@ -95,8 +122,9 @@ def build_feed_payload(use_cache: bool = True, seed: int = 0) -> dict:
                 "title": entry.title,
                 "channelId": entry.channel_id or "unknown",
                 "channelName": entry.channel_name or (ch.name if ch else "Creator"),
-                "views": "New" if idx < 5 else "Latest",
-                "age": entry.published[:10] if entry.published else "Recent",
+                "views": "New" if idx < 5 else "YouTube",
+                "age": _relative_age(entry.published),
+                "publishedAt": entry.published[:10] if entry.published else "",
                 "duration": "HD",
                 "totalSec": 900,
                 "category": primary,
@@ -154,7 +182,7 @@ def build_feed_payload(use_cache: bool = True, seed: int = 0) -> dict:
             item["signal"] = item.get("signal", 60) + 15
         videos.append(item)
 
-    videos.sort(key=lambda x: (x.get("signal", 0), x.get("age", "")), reverse=True)
+    videos.sort(key=lambda x: (x.get("signal", 0), x.get("publishedAt", x.get("age", ""))), reverse=True)
     if seed > 0 and len(videos) > 12:
         shift = (seed * 4) % min(len(videos), 24)
         videos = videos[shift:] + videos[:shift]
@@ -250,7 +278,7 @@ class TubeWorkHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/health":
-            self._send_json({"status": "ok", "version": "0.4.0"})
+            self._send_json({"status": "ok", "version": "0.5.0"})
             return
 
         if parsed.path == "/api/feed":
@@ -261,6 +289,15 @@ class TubeWorkHandler(BaseHTTPRequestHandler):
             except ValueError:
                 seed = 0
             self._send_json(get_fast_feed_payload(force_refresh=force, seed=seed))
+            return
+
+        if parsed.path == "/api/video":
+            qs = parse_qs(parsed.query)
+            vid = (qs.get("video_id", [""])[0] or "").strip()
+            if not vid:
+                self._send_json({"error": "video_id is required"}, status=400)
+                return
+            self._send_json(fetch_video_details(vid))
             return
 
         if parsed.path == "/api/search":
@@ -351,8 +388,7 @@ class TubeWorkHandler(BaseHTTPRequestHandler):
         self._send_json({"error": "Not found"}, status=404)
 
 
-def run_server(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
-    _trigger_background_refresh()
+def create_server(host: str = "127.0.0.1", port: int = 8765) -> tuple[ThreadingHTTPServer, int]:
     server = None
     actual_port = port
     for candidate in range(port, port + 15):
@@ -365,8 +401,14 @@ def run_server(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = T
     if server is None:
         server = ThreadingHTTPServer((host, 0), TubeWorkHandler)
         actual_port = server.server_address[1]
+    return server, actual_port
+
+
+def run_server(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
+    _trigger_background_refresh()
+    server, actual_port = create_server(host=host, port=port)
     url = f"http://{host}:{actual_port}"
-    print(f"TubeWork v0.4.0 running at {url} (Ctrl+C to stop)")
+    print(f"TubeWork v0.5.0 running at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:

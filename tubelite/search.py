@@ -1,4 +1,4 @@
-"""Real-time YouTube search and AI topic discovery without API keys."""
+"""Real-time YouTube search, video metadata extraction, and AI topic discovery without API keys."""
 
 from __future__ import annotations
 
@@ -11,7 +11,9 @@ from urllib.request import Request, urlopen
 from .sources import classify_tags, score_video_signal
 
 _SEARCH_CACHE: dict[str, tuple[float, list[dict]]] = {}
+_VIDEO_META_CACHE: dict[str, tuple[float, dict]] = {}
 SEARCH_CACHE_TTL = 600
+VIDEO_META_CACHE_TTL = 1800
 
 DISCOVERY_QUERIES: list[str] = [
     "AI agents open source github tutorial",
@@ -24,6 +26,8 @@ DISCOVERY_QUERIES: list[str] = [
 
 YT_INITIAL_DATA_RE = re.compile(r"var ytInitialData\s*=\s*(\{.*?\});</script>", re.DOTALL)
 YT_INITIAL_DATA_ALT_RE = re.compile(r'window\["ytInitialData"\]\s*=\s*(\{.*?\});', re.DOTALL)
+YT_PLAYER_RESP_RE = re.compile(r"var ytInitialPlayerResponse\s*=\s*(\{.*?\});</script>", re.DOTALL)
+URL_RE = re.compile(r"https?://[^\s<>\"')\]}]+")
 
 
 def _fetch_html(url: str, timeout: int = 8) -> str:
@@ -72,6 +76,97 @@ def _walk_video_renderers(node, out: list[dict]) -> None:
     elif isinstance(node, list):
         for item in node:
             _walk_video_renderers(item, out)
+
+
+def _format_views_count(raw_count: str | int | None) -> str:
+    if raw_count is None:
+        return ""
+    try:
+        n = int(str(raw_count).replace(",", "").strip())
+    except ValueError:
+        return str(raw_count).strip()
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M views".replace(".0M", "M")
+    if n >= 1_000:
+        return f"{n / 1_000:.1f}K views".replace(".0K", "K")
+    return f"{n} views"
+
+
+def extract_links_from_text(text: str, max_links: int = 12) -> list[dict]:
+    links: list[dict] = []
+    seen: set[str] = set()
+    for raw in URL_RE.findall(text or ""):
+        clean = raw.rstrip(".,;:!?")
+        if clean in seen or "youtube.com/redirect" in clean:
+            continue
+        seen.add(clean)
+        label = re.sub(r"^https?://(www\.)?", "", clean)
+        if len(label) > 54:
+            label = label[:51] + "..."
+        links.append({"url": clean, "label": label})
+        if len(links) >= max_links:
+            break
+    return links
+
+
+def fetch_video_details(video_id: str, use_cache: bool = True) -> dict:
+    clean_id = (video_id or "").strip()
+    if not clean_id:
+        return {}
+    now = time.monotonic()
+    if use_cache and clean_id in _VIDEO_META_CACHE:
+        ts, cached = _VIDEO_META_CACHE[clean_id]
+        if now - ts < VIDEO_META_CACHE_TTL:
+            return cached
+
+    url = f"https://www.youtube.com/watch?v={clean_id}"
+    try:
+        raw_html = _fetch_html(url, timeout=7)
+    except Exception:
+        return {}
+
+    info: dict = {"video_id": clean_id}
+    pm = YT_PLAYER_RESP_RE.search(raw_html)
+    if pm:
+        try:
+            pdata = json.loads(pm.group(1))
+            vd = pdata.get("videoDetails") or {}
+            if vd.get("shortDescription"):
+                info["desc"] = str(vd["shortDescription"]).strip()
+            if vd.get("viewCount"):
+                info["views"] = _format_views_count(vd["viewCount"])
+            if vd.get("author"):
+                info["channelName"] = str(vd["author"]).strip()
+            micro = (pdata.get("microformat") or {}).get("playerMicroformatRenderer") or {}
+            if micro.get("publishDate"):
+                info["age"] = str(micro["publishDate"])[:10]
+        except Exception:
+            pass
+
+    dm = YT_INITIAL_DATA_RE.search(raw_html) or YT_INITIAL_DATA_ALT_RE.search(raw_html)
+    if dm:
+        try:
+            raw_json = dm.group(1)
+            sub_m = re.search(r'"subscriberCountText":\{"simpleText":"([^"]+)"', raw_json)
+            if sub_m:
+                info["subs"] = sub_m.group(1)
+            rel_m = re.search(r'"relativeDateText":\{"simpleText":"([^"]+)"', raw_json)
+            if rel_m:
+                info["age"] = rel_m.group(1)
+            view_m = re.search(r'"shortViewCount":\{"simpleText":"([^"]+)"', raw_json)
+            if view_m and not info.get("views"):
+                info["views"] = view_m.group(1)
+        except Exception:
+            pass
+
+    if info.get("desc"):
+        info["links"] = extract_links_from_text(info["desc"])
+    else:
+        info["links"] = []
+
+    if info:
+        _VIDEO_META_CACHE[clean_id] = (now, info)
+    return info
 
 
 def parse_youtube_search_html(raw_html: str, max_results: int = 20) -> list[dict]:

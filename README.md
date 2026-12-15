@@ -60,9 +60,22 @@ AI engineers, researchers, and builders often waste time navigating algorithmic 
 | **`v0.2.0`** | **Pure Black Web UI & Launcher** | `#000000` single-page interface (`web/index.html`), `py -m tubelite serve`, `TubeWork.bat`. |
 | **`v0.3.1`** | **Cache, Dubbing & Quality Gates** | `~/.tubework/feed_cache.json`, `النص الكامل` drawer, Web Speech API dubbing, HN/Reddit thresholds, local subscriptions. |
 | **`v0.3.2`** | **Floating Subtitles & Batch Speed** | Non-blocking `#videoSubOverlay`, batch Arabic translation, port fallback, `no-store` headers. |
-| **`v0.4.0`** | **Live Search, Innertube & Desktop App** | `/api/search`, rotating AI discovery, `Load more`, `F` fullscreen, Android Innertube caption fix, `TubeWork.vbs`, `build_exe.bat`. |
+| **`v0.4.0`** | **Live Search, Innertube & Scripts** | `/api/search`, rotating AI discovery, `Load more`, `F` fullscreen, Android Innertube caption fix, `TubeWork.vbs`. |
+| **`v0.5.0`** | **Standalone Windows App (`TubeWork.exe`)** | Compiled desktop `.exe` with custom logo (`tubework.ico`), frameless app window, real YouTube views/dates/links (`/api/video`), and clean in-app playback. |
 
 See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
+
+---
+
+## Vision & Roadmap | الرؤية المستقبلية وخارطة الطريق
+
+> **Desktop App Milestone Reached (`v0.5.0`)!** TubeWork now ships as a standalone Windows desktop application (`TubeWork.exe`) with its own custom icon and dedicated frameless window—free of browser tabs and distractions. Upcoming milestones will bring offline AI knowledge indexing and neural Arabic voice dubbing.
+>
+> **تم إنجاز نسخة تطبيق سطح المكتب (`TubeWork.exe` — `v0.5.0`)!** يعمل المشروع الآن كتطبيق ويندوز مستقل بأيقونته الخاصة وبدون تبويبات متصفح، وما زالت التطويرات القادمة مستمرة لإضافة فهرسة الذكاء الاصطناعي دون إنترنت والدبلجة العصبية الفورية.
+
+- **Pure Native Desktop App (Browser-Free)**: Evolving TubeWork from a local web server into a **standalone native desktop application completely independent of any web browser**, featuring an embedded native player and OS-level media controls.
+- **Offline AI Knowledge & Repo Linking**: Automatic extraction of GitHub repositories mentioned in talks, local transcript search, and one-click AI study summaries.
+- **Next-Gen Arabic Voice Dubbing**: Faster, natural on-device Arabic neural dubbing synchronized with technical terminology.
 
 ---
 

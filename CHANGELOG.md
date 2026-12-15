@@ -2,6 +2,12 @@
 
 All notable changes to **TubeWork** (`tubelite-cli`) are documented chronologically below.
 
+## [0.5.0] - 2026-12-15
+### Added
+- **Standalone Windows Desktop App (`TubeWork.exe`)**: Compiled via PyInstaller (`desktop_app.py`) with a custom TubeWork icon (`assets/tubework.ico`), launching in dedicated frameless app mode with zero browser tabs.
+- **YouTube-Style Metadata & Links (`/api/video`)**: Displays real YouTube view counts, relative publish dates, channel subscriber counts, expandable descriptions (`Show more` / `Show less`), Share button, and automatically extracted clickable links (`Links & Resources`).
+- **Clean In-App Playback**: Removed external "Open on YouTube" prompts below the player for an uninterrupted native viewing experience.
+
 ## [0.4.0] - 2026-12-14
 ### Added
 - **Live YouTube Search (`/api/search`)**: Search any AI topic, model, repository, or creator across YouTube directly from the top bar (filtering out Shorts clutter), merged with local curated matches.
