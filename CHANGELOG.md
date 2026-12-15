@@ -2,6 +2,16 @@
 
 All notable changes to **TubeWork** (`tubelite-cli`) are documented chronologically below.
 
+## [0.5.1] - 2026-12-15
+### Added
+- **Frameless Window Drag & 8-Edge Resize**: Drag the window freely from the top bar and resize smoothly from all 8 edges and corners in both normal and minimized-size states.
+- **Double-Click Top Bar Maximize / Restore**: Double-clicking the .topbar reliably toggles between maximized and restored window states.
+
+### Fixed
+- **Synced Arabic Subtitles (YouTube IFrame JS API)**: Subtitles now pause, resume, and seek in lockstep with video playback (cc_load_policy=0 prevents duplicate native captions).
+- **Fast Video Switching**: Uses loadVideoById when switching videos for near-instant playback startup without reloading the player frame.
+- **Clean Initial Notifications**: Removed the 2 false default subscription notifications when launching with no active subscriptions.
+
 ## [0.5.0] - 2026-12-15
 ### Added
 - **Standalone Windows Desktop App (`TubeWork.exe`)**: Compiled via PyInstaller (`desktop_app.py`) with a custom TubeWork icon (`assets/tubework.ico`), launching in dedicated frameless app mode with zero browser tabs.
