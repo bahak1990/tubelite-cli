@@ -25,16 +25,16 @@ class ChannelSource:
 
 
 DEFAULT_CHANNELS: list[ChannelSource] = [
-    ChannelSource("UCXUPKJO5MZQN11PqgIvyuvQ", "Andrej Karpathy", "AK", "academic", "940K subscribers", True),
-    ChannelSource("UCYO_jab_esuFRV4b17AJtAw", "3Blue1Brown", "3B", "academic", "6.8M subscribers", True),
-    ChannelSource("UCrDwWp7EBBv4NwvScIpBDOA", "Anthropic", "AN", "models", "610K subscribers", True),
-    ChannelSource("UCHlNU7kIZhRgSbhHvFoy72w", "Hugging Face", "HF", "github", "520K subscribers", True),
-    ChannelSource("UCZHmQk67mSJgfCCTn7xBfew", "Yannic Kilcher", "YK", "academic", "310K subscribers", True),
-    ChannelSource("UCbfYPyITQ-7l4upoX8nvctg", "Two Minute Papers", "2M", "experiments", "1.6M subscribers", True),
-    ChannelSource("UCsBjURrPoezykLs9EqgamOA", "Fireship", "FS", "experiments", "3.4M subscribers", True),
-    ChannelSource("UCawZsQWqfGSbCI5yjkdVkTA", "Matthew Berman", "MB", "models", "420K subscribers", True),
-    ChannelSource("UCNJ1Ymd5yFuUPtn21xtRbbw", "AI Explained", "AE", "models", "380K subscribers", True),
-    ChannelSource("UC-2YHgc363EdcusLIBbgxzg", "bycloud", "BC", "experiments", "290K subscribers", True),
+    ChannelSource("UCXUPKJO5MZQN11PqgIvyuvQ", "Andrej Karpathy", "AK", "academic", "940K subscribers", False),
+    ChannelSource("UCYO_jab_esuFRV4b17AJtAw", "3Blue1Brown", "3B", "academic", "6.8M subscribers", False),
+    ChannelSource("UCrDwWp7EBBv4NwvScIpBDOA", "Anthropic", "AN", "models", "610K subscribers", False),
+    ChannelSource("UCHlNU7kIZhRgSbhHvFoy72w", "Hugging Face", "HF", "github", "520K subscribers", False),
+    ChannelSource("UCZHmQk67mSJgfCCTn7xBfew", "Yannic Kilcher", "YK", "academic", "310K subscribers", False),
+    ChannelSource("UCbfYPyITQ-7l4upoX8nvctg", "Two Minute Papers", "2M", "experiments", "1.6M subscribers", False),
+    ChannelSource("UCsBjURrPoezykLs9EqgamOA", "Fireship", "FS", "experiments", "3.4M subscribers", False),
+    ChannelSource("UCawZsQWqfGSbCI5yjkdVkTA", "Matthew Berman", "MB", "models", "420K subscribers", False),
+    ChannelSource("UCNJ1Ymd5yFuUPtn21xtRbbw", "AI Explained", "AE", "models", "380K subscribers", False),
+    ChannelSource("UC-2YHgc363EdcusLIBbgxzg", "bycloud", "BC", "experiments", "290K subscribers", False),
 ]
 
 

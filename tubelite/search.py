@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import time
 from urllib.parse import quote_plus
 from urllib.request import Request, urlopen
@@ -251,18 +252,91 @@ def parse_youtube_search_html(raw_html: str, max_results: int = 20) -> list[dict
     return results
 
 
-def search_youtube(query: str, max_results: int = 20, use_cache: bool = True) -> list[dict]:
+VIEW_DISCOVERY_QUERIES: dict[str, list[str]] = {
+    "trending": [
+        "AI news breakthrough this week",
+        "new AI tool viral demo",
+        "artificial intelligence coding trending",
+        "OpenAI Anthropic Google DeepMind news",
+        "biggest AI updates software engineering",
+        "AI agent breakthrough demo",
+    ],
+    "github": [
+        "github open source AI repository demo",
+        "new github AI agent project",
+        "open source developer tool github",
+        "top trending github repositories AI",
+        "self hosted open source AI github",
+        "python typescript github AI project",
+    ],
+    "models": [
+        "new LLM model release benchmark",
+        "open weights AI model DeepSeek Qwen Claude",
+        "new AI model update review",
+        "local LLM Ollama Llama Qwen benchmark",
+        "reasoning model comparison GPT Claude Gemini",
+        "multimodal vision voice AI model",
+    ],
+    "academic": [
+        "AI research paper explained",
+        "machine learning lecture deep dive",
+        "neural network architecture paper",
+        "reinforcement learning LLM paper",
+        "attention transformer scaling laws lecture",
+        "Stanford MIT AI deep learning lecture",
+    ],
+    "experiments": [
+        "built with AI agent coding demo",
+        "Claude Code Cursor Windsurf workflow",
+        "MCP server AI experiment",
+        "autonomous coding agent real project",
+        "AI app prototype demo build",
+        "voice AI robotics agent experiment",
+    ],
+    "posts": [
+        "AI developer engineering blog breakdown",
+        "software engineering AI architecture post",
+        "developer workflow deep dive AI",
+        "production LLM engineering lessons",
+        "system design AI developer post",
+        "backend frontend AI coding workflow",
+    ],
+    "forums": [
+        "Reddit LocalLLaMA AI discussion",
+        "Hacker News AI developer discussion",
+        "open source AI community best tools",
+        "developer community debate AI coding",
+        "self hosted AI hardware forum discussion",
+        "tech forum AI benchmark review",
+    ],
+    "x": [
+        "AI developer X twitter demo thread",
+        "trending on X AI agent tool",
+        "Karpathy AI developer post X twitter",
+        "AI researcher viral demo X twitter",
+        "indie hacker AI launch X twitter",
+        "open source AI demo shared on X",
+    ],
+}
+
+
+def search_youtube(
+    query: str,
+    max_results: int = 20,
+    use_cache: bool = True,
+    sp: str = "EgIQAQ%3D%3D",
+) -> list[dict]:
     clean = query.strip()
     if not clean:
         return []
-    key = clean.lower()
+    key = f"{clean.lower()}::{sp}"
     now = time.monotonic()
     if use_cache and key in _SEARCH_CACHE:
         ts, cached = _SEARCH_CACHE[key]
         if now - ts < SEARCH_CACHE_TTL:
             return cached[:max_results]
 
-    url = f"https://www.youtube.com/results?search_query={quote_plus(clean)}&sp=EgIQAQ%253D%253D"
+    url = f"https://www.youtube.com/results?search_query={quote_plus(clean)}&sp={sp}"
     try:
         raw_html = _fetch_html(url, timeout=8)
         items = parse_youtube_search_html(raw_html, max_results=max_results)
@@ -274,16 +348,104 @@ def search_youtube(query: str, max_results: int = 20, use_cache: bool = True) ->
 
 
 def discover_ai_videos(seed: int = 0, per_query: int = 8) -> list[dict]:
-    """Pull fresh, varied AI/GitHub videos from rotating discovery queries."""
+    """Pull fresh this-week AI/GitHub videos from rotating discovery queries."""
     if not DISCOVERY_QUERIES:
         return []
     q1 = DISCOVERY_QUERIES[seed % len(DISCOVERY_QUERIES)]
     q2 = DISCOVERY_QUERIES[(seed + 1) % len(DISCOVERY_QUERIES)]
     combined: list[dict] = []
     seen: set[str] = set()
+    # sp=EgIIAw%3D%3D filters YouTube search to "This week" for much fresher results
     for q in (q1, q2):
-        for item in search_youtube(q, max_results=per_query, use_cache=(seed == 0)):
+        for item in search_youtube(q, max_results=per_query, use_cache=(seed == 0), sp="EgIIAw%3D%3D"):
             if item["video_id"] not in seen:
                 seen.add(item["video_id"])
                 combined.append(item)
     return combined
+
+
+def discover_view_videos(view: str, seed: int = 0, per_query: int = 8) -> list[dict]:
+    """Fetch dedicated fresh videos for a specific sidebar view (trending, github, models, etc.)."""
+    queries = VIEW_DISCOVERY_QUERIES.get(view, [])
+    if not queries:
+        return []
+    start = (seed * 3) % len(queries)
+    ordered = queries[start:] + queries[:start]
+    sp_filter = "EgIIAw%3D%3D" if seed < 2 else "EgIQAQ%3D%3D"
+    combined: list[dict] = []
+    seen: set[str] = set()
+    with ThreadPoolExecutor(max_workers=min(3, len(ordered))) as pool:
+        futs = [
+            pool.submit(search_youtube, q, per_query, seed == 0, sp_filter)
+            for q in ordered[:3]
+        ]
+        for fut in as_completed(futs):
+            try:
+                for item in fut.result():
+                    vid = item["video_id"]
+                    if vid in seen:
+                        continue
+                    seen.add(vid)
+                    cloned = dict(item)
+                    tags = list(cloned.get("tags") or [])
+                    if view not in tags:
+                        tags.append(view)
+                    cloned["tags"] = tags
+                    if view == "github":
+                        cloned["category"] = "github"
+                        cloned["badge"] = "GitHub"
+                    elif view == "x":
+                        cloned["category"] = "x"
+                        cloned["badge"] = "X / Dev"
+                    elif view == "forums":
+                        cloned["category"] = "forums"
+                        cloned["badge"] = "Forums"
+                    elif view == "posts":
+                        cloned["category"] = "posts"
+                        cloned["badge"] = "Dev Post"
+                    elif view == "models":
+                        cloned["category"] = "models"
+                        cloned["badge"] = "Model"
+                    elif view == "academic":
+                        cloned["category"] = "academic"
+                        cloned["badge"] = "Academic"
+                    elif view == "experiments":
+                        cloned["category"] = "experiments"
+                        cloned["badge"] = "Experiment"
+                    elif view == "trending" and not cloned.get("badge"):
+                        cloned["badge"] = "Trending"
+                    combined.append(cloned)
+            except Exception:
+                pass
+    return combined
+
+
+def enrich_videos_metadata(videos: list[dict], max_items: int = 12) -> None:
+    """Populate real view counts & dates on RSS video cards in parallel."""
+    targets = [
+        v for v in videos
+        if v.get("video_id") and v.get("views") in ("New", "YouTube", "")
+    ][:max_items]
+    if not targets:
+        return
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        fut_map = {pool.submit(fetch_video_details, v["video_id"], True): v for v in targets}
+        for fut in as_completed(fut_map):
+            v = fut_map[fut]
+            try:
+                info = fut.result()
+                if info.get("views"):
+                    v["views"] = info["views"]
+                if info.get("age") and v.get("age") in ("Recent", ""):
+                    v["age"] = info["age"]
+                if info.get("links") and not v.get("repo"):
+                    for lnk in info["links"]:
+                        u = lnk.get("url", "")
+                        if "github.com/" in u:
+                            v["repo"] = u.split("github.com/", 1)[1].strip("/")
+                            if "github" not in (v.get("tags") or []):
+                                v["tags"] = list(v.get("tags") or []) + ["github"]
+                            v["badge"] = "GitHub"
+                            break
+            except Exception:
+                pass

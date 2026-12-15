@@ -52,6 +52,11 @@ def translate_batch(texts: list[str], target_lang: str = "ar", source_lang: str 
         return []
     if len(texts) == 1:
         return [translate_text(texts[0], target_lang, source_lang) or texts[0]]
+    if len(texts) > 35:
+        merged: list[str] = []
+        for i in range(0, len(texts), 35):
+            merged.extend(translate_batch(texts[i : i + 35], target_lang, source_lang))
+        return merged
 
     joined = "\n".join(t.replace("\n", " ").strip() for t in texts)
     translated = translate_text(joined, target_lang, source_lang)
@@ -142,7 +147,7 @@ def _fetch_android_tracks(video_id: str, page_html: str) -> list[dict]:
 def fetch_video_captions(
     video_id: str,
     target_lang: str = "ar",
-    max_cues: int = 24,
+    max_cues: int = 200,
     fallback_text: str = "",
 ) -> list[dict]:
     clean_id = video_id.strip()
