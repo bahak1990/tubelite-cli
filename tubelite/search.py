@@ -17,12 +17,37 @@ SEARCH_CACHE_TTL = 600
 VIDEO_META_CACHE_TTL = 1800
 
 DISCOVERY_QUERIES: list[str] = [
-    "AI agents open source github tutorial",
-    "Claude Code MCP server workflow",
-    "Local LLM Ollama DeepSeek Qwen",
-    "best open source AI tools github",
-    "machine learning paper explained",
-    "AI coding workflow cursor windsurf",
+    "practical AI workflows tutorial automate real tasks",
+    "how to use AI agents for real work hands on demo",
+    "ChatGPT Claude Gemini practical use cases tutorial",
+    "AI tools workflow productivity real examples tutorial",
+    "build an AI app with a new model step by step",
+    "local LLM Ollama automate tasks tutorial",
+    "Claude Code MCP server useful workflow demo",
+    "open source AI tools real project tutorial github",
+    "AI image video voice tools creative workflow tutorial",
+    "AI coding agent build real project Cursor Windsurf",
+    "AI research assistant workflow summarize documents tutorial",
+    "innovative ways to use generative AI practical examples",
+    "RAG knowledge base AI assistant build tutorial",
+    "compare new AI models real tasks hands on",
+    "AI automation n8n agents business workflow demo",
+    "small business AI use cases practical tutorial",
+]
+
+RECOMMENDATION_QUERIES: list[str] = [
+    "AI tools practical use cases workflow tutorial",
+    "AI agent automate real task demo tutorial",
+    "build useful project with AI model step by step",
+    "ChatGPT Claude Gemini tips real workflow",
+    "innovative generative AI applications hands on",
+    "open source AI tool tutorial real project",
+    "AI automation workflow n8n MCP practical demo",
+    "local AI models practical setup and use",
+    "AI coding assistant real project walkthrough",
+    "AI for research learning productivity workflow",
+    "AI image video audio creation workflow tutorial",
+    "new AI model practical benchmark use cases",
 ]
 
 YT_INITIAL_DATA_RE = re.compile(r"var ytInitialData\s*=\s*(\{.*?\});</script>", re.DOTALL)
@@ -348,19 +373,49 @@ def search_youtube(
 
 
 def discover_ai_videos(seed: int = 0, per_query: int = 8) -> list[dict]:
-    """Pull fresh this-week AI/GitHub videos from rotating discovery queries."""
+    """Pull fresh practical AI videos from a rotating, focused query pool."""
     if not DISCOVERY_QUERIES:
         return []
-    q1 = DISCOVERY_QUERIES[seed % len(DISCOVERY_QUERIES)]
-    q2 = DISCOVERY_QUERIES[(seed + 1) % len(DISCOVERY_QUERIES)]
+    start = (seed * 2) % len(DISCOVERY_QUERIES)
+    queries = [DISCOVERY_QUERIES[(start + offset) % len(DISCOVERY_QUERIES)] for offset in range(2)]
     combined: list[dict] = []
     seen: set[str] = set()
-    # sp=EgIIAw%3D%3D filters YouTube search to "This week" for much fresher results
-    for q in (q1, q2):
-        for item in search_youtube(q, max_results=per_query, use_cache=(seed == 0), sp="EgIIAw%3D%3D"):
-            if item["video_id"] not in seen:
-                seen.add(item["video_id"])
-                combined.append(item)
+    # Fresh results first; later pages use relevance so useful tutorials stay discoverable.
+    sp_filter = "EgIIAw%3D%3D" if seed < 2 else "EgIQAQ%3D%3D"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(search_youtube, q, per_query, seed < 2, sp_filter) for q in queries]
+        for future in as_completed(futures):
+            try:
+                for item in future.result():
+                    if item["video_id"] not in seen:
+                        seen.add(item["video_id"])
+                        combined.append(item)
+            except Exception:
+                continue
+    return combined
+
+
+def discover_recommendation_videos(title: str, page: int = 0, per_query: int = 8) -> list[dict]:
+    """Fetch a small batch of related practical AI videos when the viewer asks for more."""
+    clean_title = re.sub(r"\s+", " ", (title or "")).strip()[:90]
+    start = (max(0, page) * 2) % len(RECOMMENDATION_QUERIES)
+    queries = [RECOMMENDATION_QUERIES[(start + offset) % len(RECOMMENDATION_QUERIES)] for offset in range(2)]
+    if clean_title and page == 0:
+        queries[0] = f"{clean_title} AI tutorial practical workflow"
+    sp_filter = "EgIQAQ%3D%3D" if page > 0 else "EgIIAw%3D%3D"
+    combined: list[dict] = []
+    seen: set[str] = set()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(search_youtube, query, per_query, True, sp_filter) for query in queries]
+        for future in as_completed(futures):
+            try:
+                for item in future.result():
+                    vid = item.get("video_id")
+                    if vid and vid not in seen:
+                        seen.add(vid)
+                        combined.append(item)
+            except Exception:
+                continue
     return combined
 
 

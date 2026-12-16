@@ -2,6 +2,14 @@
 
 All notable changes to **TubeWork** (`tubelite-cli`) are documented chronologically below.
 
+## [0.5.2] - 2026-12-16
+### Added
+- **Spacebar Playback Shortcut**: Space now toggles playback while watching without scrolling the page; typing fields and interactive controls keep their normal keyboard behavior.
+- **Watch Later Count Label**: The saved-video badge now explains its count in its tooltip and accessible label.
+
+### Fixed
+- **Player Click-Away and Double-Click Fullscreen**: The central gesture target is smaller so clicks around it reach YouTube's menus and controls, while double-clicking the video center continues to enter and exit fullscreen.
+
 ## [0.5.1] - 2026-12-15
 ### Added
 - **Frameless Window Drag & 8-Edge Resize**: Drag the window freely from the top bar and resize smoothly from all 8 edges and corners in both normal and minimized-size states.

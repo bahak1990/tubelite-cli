@@ -17,7 +17,7 @@ import webbrowser
 
 from .captions import fetch_video_captions
 from .rss import fetch_multiple_feeds
-from .search import discover_ai_videos, discover_view_videos, enrich_videos_metadata, fetch_video_details, search_youtube
+from .search import discover_ai_videos, discover_recommendation_videos, discover_view_videos, enrich_videos_metadata, fetch_video_details, search_youtube
 from .sources import (
     classify_tags,
     extract_github_repo,
@@ -655,7 +655,7 @@ class TubeWorkHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/health":
-            self._send_json({"status": "ok", "version": "0.5.0"})
+            self._send_json({"status": "ok", "version": "0.5.2"})
             return
 
         if parsed.path == "/api/feed":
@@ -681,6 +681,19 @@ class TubeWorkHandler(BaseHTTPRequestHandler):
                 self._send_json({"videos": extra, "page": page})
             else:
                 self._send_json(get_fast_feed_payload(force_refresh=force, seed=eff_seed))
+            return
+
+        if parsed.path == "/api/recommendations":
+            qs = parse_qs(parsed.query)
+            title = (qs.get("title", [""])[0] or "").strip()[:120]
+            try:
+                page = max(0, min(100, int(qs.get("page", ["0"])[0] or "0")))
+            except ValueError:
+                page = 0
+            if not title:
+                self._send_json({"videos": [], "page": page}, status=400)
+                return
+            self._send_json({"videos": discover_recommendation_videos(title, page=page, per_query=8), "page": page})
             return
 
         if parsed.path == "/api/video":
@@ -854,7 +867,7 @@ def run_server(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = T
     _trigger_background_refresh()
     server, actual_port = create_server(host=host, port=port)
     url = f"http://{host}:{actual_port}"
-    print(f"TubeWork v0.5.0 running at {url} (Ctrl+C to stop)")
+    print(f"TubeWork v0.5.2 running at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:

@@ -4,6 +4,8 @@ __pycache__/
 *.pyc
 *.pyo
 *.egg-info/
-*.spec
 .venv/
 venv/
+*.exe
+.env
+.env.*

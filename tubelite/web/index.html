@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TubeWork v0.5.0</title>
+  <title>TubeWork v0.5.2</title>
   <link rel="preconnect" href="https://www.youtube.com" />
+  <link rel="preconnect" href="https://www.youtube-nocookie.com" />
   <link rel="preconnect" href="https://i.ytimg.com" />
+  <link rel="preconnect" href="https://www.googlevideo.com" />
+  <link rel="preconnect" href="https://www.gstatic.com" />
   <style>
     :root {
       --bg-pure: #000000;
@@ -229,16 +232,24 @@
     .watch-topbar { max-width: 1360px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: space-between; }
     .watch-layout { max-width: 1360px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; }
     @media (max-width: 1024px) { .watch-layout { grid-template-columns: 1fr; } }
-    .player-box { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); background: #070707; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
-    .player-visual { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .player-box { position: relative; width: min(100%, calc((100vh - 220px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: var(--radius-md); background: #070707; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+    .player-visual { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #070707; }
+    .player-visual iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; z-index: 2; transition: opacity 0.18s ease; }
+    .player-loading-poster { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: linear-gradient(135deg, #111 0%, #070707 70%); transition: opacity 0.18s ease; }
+    .player-loading-poster img { width: 100%; height: 100%; object-fit: cover; opacity: 0.78; }
+    .player-loading-poster::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(0,0,0,.76)); }
+    .player-box.video-ready .player-visual iframe { opacity: 1; }
+    .player-box.video-ready .player-loading-poster { opacity: 0; visibility: hidden; }
     .player-visual svg { width: 100%; height: 100%; }
+    /* Keep the center gesture target compact so the YouTube menus and controls
+       around it remain directly clickable. */
+    .player-gesture-layer { position: absolute; z-index: 3; inset: 15% 28% 25%; background: transparent; pointer-events: auto; cursor: default; }
     .player-box:fullscreen, .player-box:-webkit-full-screen, .player-box.is-fs { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-height: none !important; border-radius: 0 !important; aspect-ratio: auto !important; z-index: 200 !important; }
     body.video-fs .topbar { display: none !important; }
     body.video-fs .watch-overlay { top: 0 !important; z-index: 90 !important; padding: 0 !important; overflow: hidden !important; }
     .player-fs-float { position: absolute; top: 12px; right: 12px; z-index: 6; width: 34px; height: 34px; border-radius: 8px; background: rgba(0, 0, 0, 0.72); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; opacity: 0.82; transition: opacity 0.15s ease, background 0.15s ease; }
     .player-fs-float:hover { opacity: 1; background: rgba(0, 0, 0, 0.95); }
-    .video-sub-overlay { position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); max-width: 86%; padding: 6px 14px; border-radius: 8px; background: rgba(0, 0, 0, 0.8); color: #ffffff; font-size: var(--sub-size, 15px); font-weight: 600; line-height: 1.45; text-align: center; direction: rtl; pointer-events: none; z-index: 4; display: none; }
-    body:not(.video-fs) .video-sub-overlay { display: none !important; }
+    .video-sub-overlay { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); max-width: 86%; padding: 6px 14px; border-radius: 8px; background: rgba(0, 0, 0, 0.8); color: #ffffff; font-size: var(--sub-size, 15px); font-weight: 600; line-height: 1.45; text-align: center; direction: rtl; pointer-events: none; z-index: 4; display: none; }
     .player-controls { position: relative; z-index: 2; background: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent); padding: 28px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
     .scrubber { width: 100%; height: 4px; background: rgba(255, 255, 255, 0.16); border-radius: 9999px; cursor: pointer; position: relative; }
     .scrubber-fill { height: 100%; width: 28%; background: #ffffff; border-radius: 9999px; transition: width 0.15s linear; }
@@ -270,6 +281,9 @@
     .ref-pill:hover { background: var(--bg-hover); }
     .upnext-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; }
     .upnext-list { display: flex; flex-direction: column; gap: 10px; }
+    .upnext-more { width: 100%; margin-top: 12px; padding: 10px 12px; border: 1px solid #292929; border-radius: var(--radius-sm); background: #111; color: var(--text-primary); font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+    .upnext-more:hover:not(:disabled) { background: #1b1b1b; border-color: #454545; }
+    .upnext-more:disabled { opacity: .62; cursor: wait; }
     .upnext-item { display: flex; gap: 10px; padding: 6px; border-radius: var(--radius-sm); cursor: pointer; transition: background 0.15s ease; }
     .upnext-item:hover { background: var(--bg-elevated); }
     .upnext-thumb { width: 148px; aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; flex-shrink: 0; background: #0b0b0b; position: relative; }
@@ -283,7 +297,7 @@
     .translation-bar.visible { display: flex; }
     .translation-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .translation-bar-meta { font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
-    .translation-bar-body { display: flex; flex-direction: column; gap: 5px; }
+    .translation-bar-body { display: none !important; }
     .caption-line { padding: 2px 0; color: #ffffff; font-weight: 500; line-height: 1.5; }
     .caption-line.ar { direction: rtl; font-size: var(--sub-size, 15px); color: #ffffff; }
     .caption-line.en { font-size: calc(var(--sub-size, 15px) - 2px); color: #b5b5b5; }
@@ -632,6 +646,7 @@
       <div>
         <div class="player-box" id="playerBox">
           <div class="player-visual" id="playerVisual"></div>
+          <div class="player-gesture-layer" id="playerGestureLayer" aria-label="Video playback area"></div>
           <div class="video-sub-overlay" id="videoSubOverlay"></div>
           <button class="player-fs-float" id="playerFsFloat" title="Fullscreen (F)">⛶</button>
           <div class="player-controls" id="playerControls">
@@ -732,6 +747,7 @@
       <div>
         <div class="upnext-title">Up Next</div>
         <div class="upnext-list" id="upnextList"></div>
+        <button class="upnext-more" id="upnextMoreBtn" type="button">Load more suggestions</button>
       </div>
     </div>
   </div>
@@ -1024,7 +1040,17 @@
       likedIds: new Set(),
       historyIds: [],
       activeVideoId: null,
-      activeCueIndex: 0,
+      recommendationVideos: [],
+      recommendationPage: -1,
+      recommendationLoading: false,
+      recommendationDone: false,
+      recommendationError: false,
+      recommendationForVideoId: null,
+      activeCueIndex: -1,
+      ytSynced: false,
+      ytReady: false,
+      ytCurrentTime: 0,
+      ytDuration: 0,
       feedLoaded: !location.protocol.startsWith("http"),
       transcriptOpen: false,
       playing: false,
@@ -1124,6 +1150,7 @@
 
     function findVideoById(videoId) {
       return VIDEOS.find(item => item.id === videoId)
+        || state.recommendationVideos.find(item => item.id === videoId)
         || (state.searchResults || []).find(item => item.id === videoId)
         || Object.values(state.viewFeeds).flat().find(item => item.id === videoId)
         || Object.values(state.channelFeeds).flat().find(item => item.id === videoId);
@@ -1359,7 +1386,6 @@
       const topbarEl = document.querySelector(".topbar");
       if (topbarEl) {
         let lastMaxToggleAt = 0;
-        let lastTopbarClickAt = 0;
         const triggerToggleMax = (e) => {
           if (e.target.closest("button, input, a, .search-shell")) return;
           const now = Date.now();
@@ -1369,16 +1395,6 @@
           winCall("toggle_maximize");
         };
         topbarEl.addEventListener("dblclick", triggerToggleMax, true);
-        topbarEl.addEventListener("click", (e) => {
-          if (e.target.closest("button, input, a, .search-shell")) return;
-          const now = Date.now();
-          if (e.detail >= 2 || (now - lastTopbarClickAt < 450 && now - lastTopbarClickAt > 25)) {
-            lastTopbarClickAt = 0;
-            triggerToggleMax(e);
-          } else {
-            lastTopbarClickAt = now;
-          }
-        }, true);
         let maybeDrag = false, dragging = false, startMX = 0, startMY = 0, winX = 0, winY = 0, rafPending = false, nextX = 0, nextY = 0;
         topbarEl.addEventListener("mousedown", (e) => {
           if (e.button !== 0 || e.target.closest("button, input, a, .search-shell")) return;
@@ -1453,6 +1469,9 @@
       const savedBadge = document.getElementById("savedBadge");
       savedBadge.textContent = state.savedIds.size;
       savedBadge.classList.toggle("visible", state.savedIds.size > 0);
+      const watchLaterButton = document.getElementById("watchLaterShortcut");
+      watchLaterButton.title = `Watch Later · ${state.savedIds.size} saved`;
+      watchLaterButton.setAttribute("aria-label", `Watch Later, ${state.savedIds.size} saved videos`);
 
       const viewTitles = {
         home: "Recommended", trending: "Trending", subscriptions: "Subscriptions",
@@ -1546,11 +1565,14 @@
       if (!state.activeVideoId || typeof sec !== "number") return;
       const list = CAPTIONS_BY_VIDEO[state.activeVideoId] || [];
       if (!list.length) return;
-      let matched = 0;
+      let matched = -1;
       for (let i = 0; i < list.length; i += 1) {
         const st = typeof list[i].start === "number" ? list[i].start : (i * 5);
-        if (st <= sec + 0.25) matched = i;
-        else break;
+        if (st > sec + 0.12) break;
+        const dur = typeof list[i].dur === "number" && list[i].dur > 0 ? list[i].dur : 0;
+        const nextStart = i + 1 < list.length && typeof list[i + 1].start === "number" ? list[i + 1].start : Number.POSITIVE_INFINITY;
+        const end = dur > 0 ? Math.min(st + dur, nextStart) : nextStart;
+        if (sec < end + 0.12) matched = i;
       }
       if (matched !== state.activeCueIndex) {
         state.activeCueIndex = matched;
@@ -1565,6 +1587,15 @@
       }
     }
 
+    function disableNativeYtCaptions(frame) {
+      if (!frame || !frame.contentWindow) return;
+      const now = Date.now();
+      const last = Number(frame.dataset.nativeCaptionRequestAt || 0);
+      if (now - last < 900) return;
+      frame.dataset.nativeCaptionRequestAt = String(now);
+      frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "unloadModule", args: ["captions"] }), "*");
+    }
+
     if (!window._ytMsgBound) {
       window._ytMsgBound = true;
       window.addEventListener("message", (e) => {
@@ -1574,11 +1605,52 @@
           if (!data.startsWith("{")) return;
           try { data = JSON.parse(data); } catch (_) { return; }
         }
-        if (!data || data.event !== "infoDelivery" || !data.info) return;
+        if (!data) return;
+        const frame = document.getElementById("ytPlayerFrame");
+        if (!frame || e.source !== frame.contentWindow) return;
+        if (data.event === "onError") {
+          const code = Number(data.info) || 0;
+          showToast(code === 101 || code === 150 ? "هذا الفيديو لا يسمح بالتشغيل داخل التطبيق" : "تعذر تشغيل الفيديو. تحقق من الاتصال أو أعد المحاولة من مشغل YouTube.");
+          document.getElementById("playerBox").classList.add("video-ready");
+          return;
+        }
+        if (data.event === "onAutoplayBlocked") {
+          state.playing = false;
+          updatePlayIcon();
+          document.getElementById("playerBox").classList.add("video-ready");
+          showToast("اضغط على وسط الفيديو لبدء التشغيل");
+          return;
+        }
+        if (data.event === "onReady") {
+          state.ytReady = true;
+          state.ytSynced = true;
+          frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }), "*");
+          frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onError"] }), "*");
+          frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
+          return;
+        }
+        if (data.event === "onStateChange") {
+          if (typeof data.info === "number") {
+            const isPlaying = data.info === 1;
+            if ([1, 2, 0, 5].includes(data.info)) document.getElementById("playerBox").classList.add("video-ready");
+            if (state.playing !== isPlaying) {
+              state.playing = isPlaying;
+              updatePlayIcon();
+              if (!isPlaying && window.speechSynthesis) window.speechSynthesis.cancel();
+            }
+          }
+          return;
+        }
+        if (data.event !== "infoDelivery" || !data.info) return;
+        state.ytReady = true;
         state.ytSynced = true;
         const info = data.info;
         if (typeof info.playerState === "number") {
           const isPlaying = info.playerState === 1;
+          if (info.playerState === 1 || info.playerState === 2 || info.playerState === 0) {
+            document.getElementById("playerBox").classList.add("video-ready");
+            disableNativeYtCaptions(frame);
+          }
           if (state.playing !== isPlaying) {
             state.playing = isPlaying;
             updatePlayIcon();
@@ -1588,6 +1660,7 @@
         if (typeof info.currentTime === "number") {
           state.ytCurrentTime = info.currentTime;
           const dur = (typeof info.duration === "number" && info.duration > 0) ? info.duration : 0;
+          state.ytDuration = dur;
           if (dur > 0) {
             state.progressPct = Math.min(100, Math.max(0, (info.currentTime / dur) * 100));
             const fill = document.getElementById("scrubberFill");
@@ -1601,13 +1674,19 @@
     function openWatch(videoId) {
       const v = findVideoById(videoId);
       if (!v) return;
-      const keepYt = Boolean(state.ytSynced && document.getElementById("ytPlayerFrame") && v.embedUrl && v.video_id && v.video_id.length === 11);
-      state.activeVideoId = videoId; state.activeCueIndex = 0; state.playing = true; state.progressPct = 0;
-      state.ytSynced = keepYt; state.ytCurrentTime = 0;
+      state.recommendationVideos = [];
+      state.recommendationPage = -1;
+      state.recommendationLoading = false;
+      state.recommendationDone = false;
+      state.recommendationForVideoId = videoId;
+      const keepYt = Boolean(state.ytReady && document.getElementById("ytPlayerFrame") && v.embedUrl && v.video_id && v.video_id.length === 11);
+      state.activeVideoId = videoId; state.activeCueIndex = -1; state.playing = false; state.progressPct = 0;
+      state.ytSynced = keepYt; state.ytCurrentTime = 0; state.ytDuration = 0;
       if (!state.historyIds.includes(videoId)) state.historyIds.unshift(videoId);
       document.getElementById("watchOverlay").classList.add("open");
       document.body.style.overflow = "hidden";
       renderWatchMeta(); startPlaybackLoop();
+      loadUpNext(true);
     }
 
     function closeWatch() {
@@ -1616,7 +1695,9 @@
       document.body.style.overflow = "";
       const pv = document.getElementById("playerVisual");
       if (pv) { pv.innerHTML = ""; pv.dataset.videoId = ""; pv.dataset.captionsLoadedFor = ""; }
-      state.ytSynced = false; state.ytCurrentTime = 0;
+      document.getElementById("playerBox").classList.remove("video-ready");
+      state.ytSynced = false; state.ytCurrentTime = 0; state.ytDuration = 0;
+      state.ytReady = false;
       if (window.speechSynthesis) window.speechSynthesis.cancel();
       stopPlaybackLoop();
       state.activeVideoId = null;
@@ -1627,7 +1708,7 @@
       stopPlaybackLoop(); updatePlayIcon();
       let tick = 0;
       state.playTimer = setInterval(() => {
-        if (state.ytSynced) return;
+        if (state.ytSynced || document.getElementById("ytPlayerFrame")) return;
         if (!state.playing) return;
         state.progressPct = state.progressPct >= 100 ? 0 : state.progressPct + 0.4;
         tick += 1;
@@ -1651,9 +1732,10 @@
     function updatePlayerTime() {
       const v = findVideoById(state.activeVideoId);
       if (!v) return;
-      const cur = Math.round((state.progressPct / 100) * v.totalSec);
+      const cur = state.ytSynced ? Math.floor(state.ytCurrentTime) : Math.round((state.progressPct / 100) * v.totalSec);
       document.getElementById("scrubberFill").style.width = `${state.progressPct}%`;
-      document.getElementById("playerTime").textContent = `${formatTime(cur)} / ${v.duration}`;
+      const duration = state.ytSynced && state.ytDuration > 0 ? formatTime(state.ytDuration) : v.duration;
+      document.getElementById("playerTime").textContent = `${formatTime(cur)} / ${duration}`;
       renderPlayerCaptions();
     }
 
@@ -1668,23 +1750,42 @@
         if (v.embedUrl && v.video_id && v.video_id.length === 11) {
           if (pControls) pControls.style.display = "none";
           const existingFrame = document.getElementById("ytPlayerFrame");
-          if (existingFrame && state.ytSynced) {
+          if (existingFrame && state.ytReady) {
+            document.getElementById("playerBox").classList.remove("video-ready");
+            const poster = pv.querySelector(".player-loading-poster img");
+            if (poster) poster.src = `https://i.ytimg.com/vi/${encodeURIComponent(v.video_id)}/hqdefault.jpg`;
+            existingFrame.dataset.nativeCaptionRequestAt = "0";
             sendYtCommand("loadVideoById", [v.video_id]);
           } else {
             const originParam = location.protocol.startsWith("http") ? `&origin=${encodeURIComponent(location.origin)}` : "";
-            pv.innerHTML = `<iframe id="ytPlayerFrame" src="${v.embedUrl}?autoplay=1&rel=0&playsinline=1&fs=1&enablejsapi=1&cc_load_policy=0${originParam}" style="width:100%;height:100%;border:0;" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen></iframe>`;
+            const posterUrl = `https://i.ytimg.com/vi/${encodeURIComponent(v.video_id)}/hqdefault.jpg`;
+            pv.innerHTML = `<div class="player-loading-poster" aria-hidden="true"><img src="${posterUrl}" alt="" fetchpriority="high" /></div><iframe id="ytPlayerFrame" src="${v.embedUrl}?autoplay=1&rel=0&playsinline=1&fs=1&enablejsapi=1&cc_load_policy=0${originParam}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen fetchpriority="high"></iframe>`;
             const frame = document.getElementById("ytPlayerFrame");
             if (frame) {
+              state.ytReady = false;
               const pingYt = () => {
                 if (frame.contentWindow) {
                   frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+                  frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onReady"] }), "*");
+                  frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }), "*");
+                  frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onError"] }), "*");
                 }
               };
               frame.addEventListener("load", () => {
                 pingYt();
-                setTimeout(() => { if (!state.ytSynced) pingYt(); }, 450);
-                setTimeout(() => { if (!state.ytSynced) pingYt(); }, 1300);
+                setTimeout(pingYt, 450);
+                setTimeout(pingYt, 1300);
+                [250, 800, 1600, 2800].forEach(delay => setTimeout(() => disableNativeYtCaptions(frame), delay));
+                setTimeout(() => {
+                  if (document.getElementById("ytPlayerFrame") !== frame || !state.activeVideoId || state.activeVideoId !== v.id) return;
+                  if (!document.getElementById("playerBox").classList.contains("video-ready")) {
+                    document.getElementById("playerBox").classList.add("video-ready");
+                    showToast("الفيديو ما زال يُحمّل. اضغط على وسطه لإعادة المحاولة.");
+                  }
+                }, 10000);
               });
+              state.ytSynced = false;
+              state.ytCurrentTime = 0;
             }
           }
         } else {
@@ -1800,20 +1901,100 @@
           }).catch(() => {});
       }
 
+      renderUpNext();
+      updatePlayerTime();
+    }
+
+    function renderUpNext() {
       const upnext = document.getElementById("upnextList");
+      const button = document.getElementById("upnextMoreBtn");
+      if (!upnext || !button) return;
       upnext.innerHTML = "";
-      VIDEOS.filter(item => item.id !== v.id).slice(0, 6).forEach(item => {
+      const sourceItems = [
+        ...state.recommendationVideos,
+        ...VIDEOS,
+        ...(state.searchResults || []),
+        ...Object.values(state.viewFeeds).flat(),
+        ...Object.values(state.channelFeeds).flat()
+      ];
+      const seen = new Set([state.activeVideoId]);
+      const items = sourceItems.filter(item => {
+        if (!item || !item.id || seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      }).slice(0, 14);
+      items.forEach(item => {
         const uch = ensureChannel(item);
         const row = document.createElement("div");
         row.className = "upnext-item";
-        const thumbHtml = item.thumbnail
-          ? `<img class="thumb-art" src="${item.thumbnail}" alt="" loading="lazy" style="object-fit:cover;">`
-          : artSvg(item.art, item.id);
-        row.innerHTML = `<div class="upnext-thumb">${thumbHtml}<span class="thumb-duration">${item.duration}</span></div><div class="upnext-info"><h4>${item.title}</h4><p>${uch.name}</p><p>${item.views} · ${item.age}</p></div>`;
+        const thumb = document.createElement("div");
+        thumb.className = "upnext-thumb";
+        if (item.thumbnail) {
+          const img = document.createElement("img");
+          img.className = "thumb-art";
+          img.src = item.thumbnail;
+          img.alt = "";
+          img.loading = "lazy";
+          img.style.objectFit = "cover";
+          thumb.appendChild(img);
+        } else {
+          thumb.innerHTML = artSvg(item.art, item.id);
+        }
+        const duration = document.createElement("span");
+        duration.className = "thumb-duration";
+        duration.textContent = item.duration || "HD";
+        thumb.appendChild(duration);
+        const info = document.createElement("div");
+        info.className = "upnext-info";
+        const title = document.createElement("h4");
+        title.textContent = item.title || "Untitled video";
+        const channel = document.createElement("p");
+        channel.textContent = uch.name;
+        const metadata = document.createElement("p");
+        metadata.textContent = `${item.views || "YouTube"} · ${item.age || "Recent"}`;
+        info.append(title, channel, metadata);
+        row.append(thumb, info);
         row.addEventListener("click", () => openWatch(item.id));
         upnext.appendChild(row);
       });
-      updatePlayerTime();
+      button.style.display = state.recommendationDone ? "none" : "block";
+      button.disabled = state.recommendationLoading;
+      button.textContent = state.recommendationLoading
+        ? "Finding more suggestions…"
+        : state.recommendationError ? "Retry related videos"
+        : state.recommendationPage < 0 ? "Discover related videos" : "Load more suggestions";
+    }
+
+    async function loadUpNext() {
+      if (!state.activeVideoId || state.recommendationLoading || state.recommendationDone) return;
+      const current = findVideoById(state.activeVideoId);
+      if (!current) return;
+      state.recommendationLoading = true;
+      state.recommendationError = false;
+      renderUpNext();
+      const nextPage = state.recommendationPage + 1;
+      try {
+        const query = new URLSearchParams({ title: current.title || "AI practical tutorial", page: String(nextPage) });
+        const response = await fetch(`/api/recommendations?${query.toString()}`);
+        if (!response.ok) throw new Error("Recommendations unavailable");
+        const data = await response.json();
+        const existing = new Set([state.activeVideoId, ...state.recommendationVideos.map(item => item.id)]);
+        const batch = [];
+        for (const item of (Array.isArray(data.videos) ? data.videos : [])) {
+          if (!item || !item.id || existing.has(item.id)) continue;
+          existing.add(item.id);
+          batch.push(item);
+        }
+        state.recommendationVideos.push(...batch);
+        state.recommendationPage = nextPage;
+        state.recommendationDone = batch.length === 0;
+      } catch (error) {
+        state.recommendationError = true;
+        state.recommendationDone = false;
+      } finally {
+        state.recommendationLoading = false;
+        if (state.activeVideoId === state.recommendationForVideoId) renderUpNext();
+      }
     }
 
     function renderTranslationPreview() {
@@ -1892,12 +2073,10 @@
       const effectiveMode = (ch && ch.langPref && ch.langPref !== "global") ? ch.langPref : state.settings.translationMode;
       box.style.setProperty("--sub-size", state.settings.subSize + "px");
       if (speedEl) speedEl.textContent = state.settings.speed === "1x" ? "1.0x" : state.settings.speed;
-      const pairList = CAPTIONS_BY_VIDEO[state.activeVideoId] || [
-        { orig: v ? v.title : "", en: v ? v.title : "Loading live translation...", ar: "جاري تحميل الترجمة الفورية للفيديو..." }
-      ];
+      const pairList = CAPTIONS_BY_VIDEO[state.activeVideoId] || [];
       if (state.activeCueIndex >= pairList.length) state.activeCueIndex = 0;
-      if (state.activeCueIndex < 0) state.activeCueIndex = pairList.length - 1;
-      if (counterEl) counterEl.textContent = `${state.activeCueIndex + 1} / ${pairList.length}`;
+      if (state.activeCueIndex < -1) state.activeCueIndex = -1;
+      if (counterEl) counterEl.textContent = pairList.length ? `${Math.max(0, state.activeCueIndex + 1)} / ${pairList.length}` : "0 / 0";
       const line = pairList[state.activeCueIndex];
       const dub = state.settings.dubTrack || "original";
       const dubPill = dub === "ar_dub" ? `<div class="dub-pill">AR Voice Dub</div>` : dub === "en_dub" ? `<div class="dub-pill">EN Voice Dub</div>` : "";
@@ -1905,9 +2084,8 @@
       dubBtn.classList.toggle("active", dub !== "original");
 
       const vOverlay = document.getElementById("videoSubOverlay");
-      const inFs = document.body.classList.contains("video-fs");
       if (vOverlay) {
-        if (!inFs || effectiveMode === "off") {
+        if (effectiveMode === "off" || !line) {
           vOverlay.style.display = "none";
           vOverlay.textContent = "";
         } else {
@@ -1917,7 +2095,9 @@
         }
       }
       if (bar) bar.classList.add("visible");
-      if (effectiveMode === "off") {
+      if (!line) {
+        box.innerHTML = dubPill;
+      } else if (effectiveMode === "off") {
         box.innerHTML = dubPill || `<div class="caption-line en" style="color:var(--text-muted);font-size:12.5px;">Subtitles hidden · click CC to enable Arabic or English translation.</div>`;
         ccBtn.textContent = "CC · Off"; ccBtn.classList.remove("active");
       } else if (effectiveMode === "en_sub") {
@@ -1989,7 +2169,52 @@
       }
     }
 
+    function syncBrowserFullscreenState() {
+      const box = document.getElementById("playerBox");
+      const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!box) return;
+      if (window.pywebview && window.pywebview.api) {
+        if (document.body.classList.contains("video-fs") !== active) toggleFullscreen(active);
+        return;
+      }
+      box.classList.toggle("is-fs", active);
+      document.body.classList.toggle("video-fs", active);
+    }
+    document.addEventListener("fullscreenchange", syncBrowserFullscreenState);
+    document.addEventListener("webkitfullscreenchange", syncBrowserFullscreenState);
+
+    // WebView2 cannot forward gestures from a cross-origin iframe to the app.
+    // Keep the gesture target confined to the center; the surrounding player
+    // area remains available for YouTube controls and click-away dismissal.
+    const playerGestureLayer = document.getElementById("playerGestureLayer");
+    if (playerGestureLayer) {
+      let playerClickTimer = null;
+      playerGestureLayer.addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (playerClickTimer) { clearTimeout(playerClickTimer); playerClickTimer = null; }
+        toggleFullscreen();
+      });
+      playerGestureLayer.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (playerClickTimer) clearTimeout(playerClickTimer);
+        playerClickTimer = setTimeout(() => {
+          playerClickTimer = null;
+          if (document.getElementById("ytPlayerFrame")) {
+            sendYtCommand(state.playing ? "pauseVideo" : "playVideo");
+            if (!state.playing) { state.playing = true; updatePlayIcon(); }
+          } else {
+            state.playing = !state.playing;
+            updatePlayIcon();
+          }
+        }, 260);
+      });
+    }
+
+    let remoteSearchRequest = 0;
     async function runRemoteSearch(query) {
+      const requestId = ++remoteSearchRequest;
       const q = (query || "").trim();
       if (!q) {
         state.searchResults = null;
@@ -2003,19 +2228,22 @@
       renderFeed();
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        if (requestId !== remoteSearchRequest) return;
         if (res.ok) {
           const data = await res.json();
+          if (requestId !== remoteSearchRequest) return;
           if (Array.isArray(data.videos)) {
             data.videos.forEach(v => ensureChannel(v));
             state.searchResults = data.videos.map(v => ({ ...v, art: "wave" }));
           }
         }
       } catch (e) {}
+      if (requestId !== remoteSearchRequest) return;
       state.searching = false;
       renderFeed();
     }
 
-    let searchDebounce = null;
+      let searchDebounce = null;
     document.getElementById("brandHome").addEventListener("click", (e) => {
       e.preventDefault(); if (state.activeVideoId) closeWatch();
       const alreadyHome = state.view === "home" && !state.channelFilter && !state.searchResults;
@@ -2098,16 +2326,34 @@
     });
     document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
     document.getElementById("playerFsFloat").addEventListener("click", (e) => { e.stopPropagation(); toggleFullscreen(); });
+    document.getElementById("upnextMoreBtn").addEventListener("click", () => loadUpNext(false));
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && document.body.classList.contains("video-fs")) { e.preventDefault(); toggleFullscreen(false); return; }
+      const target = e.target;
+      const editable = target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+      if ((e.key === " " || e.key === "Spacebar") && state.activeVideoId && !editable && !(target && target.closest && target.closest("button, a, [role='button']"))) {
+        e.preventDefault();
+        document.getElementById("playToggle").click();
+        return;
+      }
+      if (e.key === "Escape" && document.body.classList.contains("video-fs")) { e.preventDefault(); e.stopImmediatePropagation(); toggleFullscreen(false); return; }
       if (e.key === "Escape" && state.activeVideoId && !document.fullscreenElement) closeWatch();
       if ((e.key === "f" || e.key === "F") && state.activeVideoId && !["INPUT", "TEXTAREA"].includes((document.activeElement || {}).tagName)) {
         e.preventDefault();
         toggleFullscreen();
       }
     });
-    document.getElementById("prevCueBtn").addEventListener("click", () => { state.activeCueIndex -= 1; renderPlayerCaptions(true); });
-    document.getElementById("nextCueBtn").addEventListener("click", () => { state.activeCueIndex += 1; renderPlayerCaptions(true); });
+    document.getElementById("prevCueBtn").addEventListener("click", () => {
+      const list = CAPTIONS_BY_VIDEO[state.activeVideoId] || [];
+      if (!list.length) return;
+      state.activeCueIndex = state.activeCueIndex <= 0 ? list.length - 1 : state.activeCueIndex - 1;
+      renderPlayerCaptions(true);
+    });
+    document.getElementById("nextCueBtn").addEventListener("click", () => {
+      const list = CAPTIONS_BY_VIDEO[state.activeVideoId] || [];
+      if (!list.length) return;
+      state.activeCueIndex = (state.activeCueIndex + 1) % list.length;
+      renderPlayerCaptions(true);
+    });
     const searchInput = document.getElementById("searchInput"), searchClear = document.getElementById("searchClear");
     searchInput.addEventListener("input", () => {
       state.search = searchInput.value;
@@ -2132,6 +2378,7 @@
     });
     searchClear.addEventListener("click", () => {
       clearTimeout(searchDebounce);
+      remoteSearchRequest++;
       state.search = ""; state.searchResults = null; state.searching = false;
       searchInput.value = ""; searchClear.classList.remove("visible"); renderFeed(); searchInput.focus();
     });
@@ -2151,7 +2398,14 @@
       renderAll();
     });
     document.getElementById("closeWatchBtn").addEventListener("click", closeWatch);
-    document.getElementById("playToggle").addEventListener("click", () => { state.playing = !state.playing; updatePlayIcon(); });
+    document.getElementById("playToggle").addEventListener("click", () => {
+      if (document.getElementById("ytPlayerFrame")) {
+        sendYtCommand(state.playing ? "pauseVideo" : "playVideo");
+      } else {
+        state.playing = !state.playing;
+        updatePlayIcon();
+      }
+    });
     document.getElementById("scrubber").addEventListener("click", (e) => {
       const rect = e.currentTarget.getBoundingClientRect();
       state.progressPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
@@ -2214,11 +2468,6 @@
         showToast(ch.subscribed ? `Subscribed to ${ch.name}` : `Unsubscribed from ${ch.name}`);
       }
       renderWatchMeta(); renderFeed();
-    });
-    document.getElementById("playerBox").addEventListener("dblclick", () => {
-      const pv = document.getElementById("playerVisual");
-      if (pv && pv.querySelector("iframe")) return;
-      toggleFullscreen();
     });
     document.getElementById("transcriptToggleBtn").addEventListener("click", () => {
       state.transcriptOpen = !state.transcriptOpen;

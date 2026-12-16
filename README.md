@@ -62,6 +62,7 @@ AI engineers, researchers, and builders often waste time navigating algorithmic 
 | **`v0.3.2`** | **Floating Subtitles & Batch Speed** | Non-blocking `#videoSubOverlay`, batch Arabic translation, port fallback, `no-store` headers. |
 | **`v0.4.0`** | **Live Search, Innertube & Scripts** | `/api/search`, rotating AI discovery, `Load more`, `F` fullscreen, Android Innertube caption fix, `TubeWork.vbs`. |
 | **`v0.5.0`** | **Standalone Windows App (`TubeWork.exe`)** | Compiled desktop `.exe` with custom logo (`tubework.ico`), frameless app window, real YouTube views/dates/links (`/api/video`), and clean in-app playback. |
+| **`v0.5.2`** | **Playback & Keyboard Polish** | Spacebar play/pause without page scrolling, smaller center gesture area for YouTube settings click-away, reliable double-click fullscreen, and a labeled Watch Later count. |
 
 See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 
@@ -100,6 +101,8 @@ py -m unittest discover -s tests -v
 
 ### Keyboard Shortcuts | اختصارات لوحة المفاتيح
 - **`F`**: Toggle Fullscreen (keeps Arabic subtitle overlay visible)
+- **`Space`**: Play or pause while watching, without scrolling the page
+- **Double-click the video center**: Enter or exit fullscreen
 - **`Esc`**: Close video player & stop background audio
 
 ---
